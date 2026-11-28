@@ -16,6 +16,7 @@ if ( empty( $host ) ) {
 $users = array();
 $probe_option = 'dismissed_stateless_authz_' . wp_generate_password( 10, false, false );
 $original_modules = get_option( 'stateless-modules', null );
+$original_migrations_notify = get_option( 'sm_migrations_notify', null );
 $results = array();
 
 function stateless_authz_cookies( $response ) {
@@ -84,11 +85,11 @@ function stateless_authz_context( $user, $host, $origin ) {
     $nonces = json_decode( $matches[1], true );
   }
 
-  return array( $user['id'], $nonces, $cookies );
+  return array( $nonces, $cookies );
 }
 
 function stateless_authz_ajax( $context, $action, $key, $host, $origin ) {
-  list( $user_id, $nonces, $cookies ) = $context;
+  list( $nonces, $cookies ) = $context;
   $nonce_key = $action === 'stateless_notice_dismiss' ? 'dismiss_nonce' : 'enable_action_nonce';
   if ( empty( $nonces[ $nonce_key ] ) ) {
     throw new \RuntimeException( "The {$nonce_key} nonce was not localized on the admin page." );
@@ -115,6 +116,10 @@ function stateless_authz_succeeded( $result ) {
 }
 
 try {
+  $test_modules = is_array( $original_modules ) ? $original_modules : array();
+  $test_modules['ewww'] = 'false';
+  update_option( 'stateless-modules', $test_modules );
+
   foreach ( array( 'subscriber', 'administrator' ) as $role ) {
     $login = 'stateless_authz_' . $role . '_' . wp_generate_password( 10, false, false );
     $password = wp_generate_password( 32 );
@@ -145,7 +150,22 @@ try {
   foreach ( $checks as $label => $check ) {
     $key = $check[1] === 'stateless_notice_dismiss' ? $probe_option : 'ewww';
     $response = stateless_authz_ajax( $check[0], $check[1], $key, $host, $origin );
-    $results[ $label ] = array( 'passed' => $check[2]( $response ), 'status' => $response['status'] );
+    $subscriber = strpos( $label, 'subscriber' ) === 0;
+    $passed = $check[2]( $response );
+
+    if ( $check[1] === 'stateless_notice_dismiss' ) {
+      wp_cache_delete( $probe_option, 'options' );
+      $dismissed = get_option( $probe_option, null );
+      $passed = $passed && ( $subscriber ? $dismissed === null : $dismissed !== null );
+    }
+    else {
+      wp_cache_delete( 'stateless-modules', 'options' );
+      $modules = get_option( 'stateless-modules', array() );
+      $enabled = isset( $modules['ewww'] ) && $modules['ewww'] === 'true';
+      $passed = $passed && ( $subscriber ? ! $enabled : $enabled );
+    }
+
+    $results[ $label ] = array( 'passed' => $passed, 'status' => $response['status'] );
   }
 }
 finally {
@@ -156,6 +176,13 @@ finally {
     update_option( 'stateless-modules', $original_modules );
   }
 
+  if ( $original_migrations_notify === null ) {
+    delete_option( 'sm_migrations_notify' );
+  }
+  else {
+    update_option( 'sm_migrations_notify', $original_migrations_notify );
+  }
+
   delete_option( $probe_option );
   require_once ABSPATH . 'wp-admin/includes/user.php';
   foreach ( $users as $user ) {
@@ -163,9 +190,19 @@ finally {
   }
 }
 
+wp_cache_delete( 'stateless-modules', 'options' );
+wp_cache_delete( 'sm_migrations_notify', 'options' );
+wp_cache_delete( $probe_option, 'options' );
+$results['test state restored'] = array(
+  'passed' => get_option( 'stateless-modules', null ) === $original_modules &&
+    get_option( 'sm_migrations_notify', null ) === $original_migrations_notify &&
+    get_option( $probe_option, null ) === null,
+);
+
 $failed = false;
 foreach ( $results as $label => $result ) {
-  echo ( $result['passed'] ? 'PASS ' : 'FAIL ' ) . $label . ' (HTTP ' . $result['status'] . ")\n";
+  $status = isset( $result['status'] ) ? ' (HTTP ' . $result['status'] . ')' : '';
+  echo ( $result['passed'] ? 'PASS ' : 'FAIL ' ) . $label . $status . "\n";
   $failed = $failed || ! $result['passed'];
 }
 
