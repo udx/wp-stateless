@@ -272,6 +272,11 @@ namespace wpCloud\StatelessMedia {
               $data['button'] = '';
             }
 
+            if ( ! current_user_can( 'manage_options' ) ) {
+              $data['button'] = '';
+              $data['dismiss'] = false;
+            }
+
             include ud_get_stateless_media()->path( '/static/views/error-notice.php', 'dir' );
             
             $has_notice = true;
@@ -289,6 +294,10 @@ namespace wpCloud\StatelessMedia {
 
         if ( !is_user_logged_in() ) {
           wp_send_json_error( array( 'error' => __( 'You are not allowed to do this action.', $this->domain ) ) );
+        }
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+          wp_send_json_error( array( 'error' => __( 'You are not allowed to do this action.', $this->domain ) ), 403 );
         }
 
         $response = array(
@@ -324,6 +333,10 @@ namespace wpCloud\StatelessMedia {
 
         if ( !is_user_logged_in() ) {
           wp_send_json_error( array( 'error' => __( 'You are not allowed to do this action.', $this->domain ) ) );
+        }
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+          wp_send_json_error( array( 'error' => __( 'You are not allowed to do this action.', $this->domain ) ), 403 );
         }
 
         $response = array(
