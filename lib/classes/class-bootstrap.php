@@ -1090,14 +1090,24 @@ namespace wpCloud\StatelessMedia {
             $root_dir = trim($this->get('sm.root_dir'), '/ '); // Remove any forward slash and empty space.
             $root_dir = apply_filters("wp_stateless_handle_root_dir", $root_dir);
             $root_dir = !empty($root_dir) ? $root_dir . '/' : false;
-            list($url, $root_dir) = $this->_match_any_month($url, $root_dir, 4);
             $image_host = $this->get_gs_host();
             $file_ext = $this->replaceable_file_types();
-            $content = preg_replace(
-              '/(href|src|poster|\bdata)=(\'|")(https?:\/\/' . str_replace('/', '\/', $url) . ')\/([^\'"]+?)(' . $file_ext . ')(\'|")/i',
-              '$1=$2' . $image_host . '/' . ($root_dir ? $root_dir : '') . '$5$6$7',
-              $content
-            );
+            $any_month = $this->_match_any_month($url, $upload_data['subdir'], $root_dir);
+            if ($any_month) {
+              list($url, $root_dir) = $any_month;
+              $url = 'https?:\/\/' . str_replace('/', '\/', $url);
+              // (?|...) gives the groups the same numbers for both quotes.
+              // An attribute name after ?, & or the ; of &amp; is a part of another address.
+              $pattern = "/(?<![?&;])(href|src|data|poster)=(?|(\")($url)\/([^\"\n]+?)($file_ext)\"|(')($url)\/([^'\n]+?)($file_ext)')/i";
+              $file = '$5$6$2';
+            } else {
+              // As before: the current upload URL, in href and src only.
+              $pattern = '/(href|src)=(\'|")(https?:\/\/' . str_replace('/', '\/', $url) . ')\/(.+?)(' . $file_ext . ')(\'|")/i';
+              $file = '$4$5$6';
+            }
+            $replacement = '$1=$2' . $image_host . '/' . ($root_dir ? $root_dir : '') . $file;
+            // preg_replace() returns null when it hits a PCRE limit, keep the content then.
+            $content = preg_replace($pattern, $replacement, $content) ?? $content;
           }
         }
 
@@ -1109,26 +1119,40 @@ namespace wpCloud\StatelessMedia {
        * but a file stays in the month it was uploaded in.
        * Makes the URL match any month and puts the matched month into the bucket folder.
        *
-       * @param string $url upload URL, goes into a regex
-       * @param string|false $root_dir bucket folder, goes into the replacement
-       * @param int $group number of the regex group that holds the month
-       * @return array
+       * @param string $url upload URL without the scheme
+       * @param string $subdir month folder that WordPress added to the upload URL, if any
+       * @param string|false $root_dir bucket folder
+       * @return array|null upload URL as a regex with one group, bucket folder where ${4} is that group,
+       *                    null when an address can't be matched to one file in the bucket
        */
-      private function _match_any_month($url, $root_dir, $group) {
-        // 0000/00 holds the place of the month, other dates in the bucket folder stay as they are.
-        $dir = apply_filters('wp_stateless_handle_root_dir', $this->get('sm.root_dir'), false, array('%date_year/date_month%' => '0000/00'));
-        $bucket_url = 'storage.googleapis.com/' . $this->get('sm.bucket') . '/';
-        $any_month_url = $url . '/' === $bucket_url . $root_dir
-          ? rtrim($bucket_url . $dir, '/') // Stateless mode, see filter_upload_dir()
-          : preg_replace('~/\d{4}/\d{2}$~', '/0000/00', $url);
+      private function _match_any_month($url, $subdir, $root_dir) {
+        if (is_multisite()) {
+          return null; // the folder wildcards keep the first site after switch_to_blog(), and sites can share a folder
+        }
 
-        if (substr_count($any_month_url, '0000/00') !== 1) {
-          return array($url . '()', $root_dir); // no month folders, keep the group numbers
+        // __month__ holds the place of the month, other dates in the folders stay as they are.
+        $dir = (string) apply_filters('wp_stateless_handle_root_dir', $this->get('sm.root_dir'), false, array(
+          '%date_year/date_month%' => '__month__',
+        ));
+        $bucket_url = 'storage.googleapis.com/' . $this->get('sm.bucket') . '/';
+        $any_month_url = $url;
+        if ($url . '/' === $bucket_url . $root_dir) {
+          $any_month_url = rtrim($bucket_url . $dir, '/'); // Stateless mode, see filter_upload_dir()
+        } elseif (preg_match('~^/\d{4}/\d{2}$~', $subdir) && substr($url, -8) === $subdir) {
+          $any_month_url = substr($url, 0, -7) . '__month__';
+        }
+
+        $months = array(substr_count($any_month_url, '__month__'), substr_count($dir, '__month__'));
+        if ($months === array(0, 0)) {
+          return array(preg_quote($url) . '()', $root_dir); // no month folders, keep the group numbers
+        }
+        if ($months !== array(1, 1)) {
+          return null; // months only on one side
         }
 
         return array(
-          str_replace('0000/00', '(\d{4}/\d{2})', $any_month_url),
-          $root_dir ? str_replace('0000/00', '${' . $group . '}', $dir) . '/' : $root_dir
+          str_replace('__month__', '(\d{4}/\d{2})', preg_quote($any_month_url)),
+          str_replace('__month__', '${4}', $dir) . '/'
         );
       }
 
@@ -1209,7 +1233,6 @@ namespace wpCloud\StatelessMedia {
             $root_dir = trim($this->get('sm.root_dir'), '/ '); // Remove any forward slash and empty space.
             $root_dir = apply_filters("wp_stateless_handle_root_dir", $root_dir);
             $root_dir = !empty($root_dir) ? $root_dir . '/' : false;
-            list($url, $root_dir) = $this->_match_any_month($url, $root_dir, 2);
             $image_host = $this->get_gs_host() . '/' . ($root_dir ? $root_dir : '');
             $file_ext = $this->replaceable_file_types();
             $updated = $this->_convert_to_gs_link($meta, $image_host, $url, $file_ext);
@@ -1243,7 +1266,7 @@ namespace wpCloud\StatelessMedia {
           }
           return $meta;
         } elseif (is_string($meta)) {
-          return preg_replace('/(https?:\/\/' . str_replace('/', '\/', $url) . ')\/([^\'"\s]+?)(' . $file_ext . ')/i', $image_host . '$3$4', $meta);
+          return preg_replace('/(https?:\/\/' . str_replace('/', '\/', $url) . ')\/(.+?)(' . $file_ext . ')/i', $image_host . '$2$3', $meta);
         }
 
         return $meta;
