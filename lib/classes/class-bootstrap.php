@@ -1090,17 +1090,38 @@ namespace wpCloud\StatelessMedia {
             $root_dir = trim($this->get('sm.root_dir'), '/ '); // Remove any forward slash and empty space.
             $root_dir = apply_filters("wp_stateless_handle_root_dir", $root_dir);
             $root_dir = !empty($root_dir) ? $root_dir . '/' : false;
+            list($url, $root_dir) = $this->_match_any_month($url, $root_dir, 4);
             $image_host = $this->get_gs_host();
             $file_ext = $this->replaceable_file_types();
             $content = preg_replace(
-              '/(href|src)=(\'|")(https?:\/\/' . str_replace('/', '\/', $url) . ')\/(.+?)(' . $file_ext . ')(\'|")/i',
-              '$1=$2' . $image_host . '/' . ($root_dir ? $root_dir : '') . '$4$5$6',
+              '/(href|src|poster|\bdata)=(\'|")(https?:\/\/' . str_replace('/', '\/', $url) . ')\/([^\'"]+?)(' . $file_ext . ')(\'|")/i',
+              '$1=$2' . $image_host . '/' . ($root_dir ? $root_dir : '') . '$5$6$7',
               $content
             );
           }
         }
 
         return $content;
+      }
+
+      /**
+       * wp_upload_dir() and the bucket folder point at the current month,
+       * but a file stays in the month it was uploaded in.
+       * Makes the URL match any month and puts the matched month into the bucket folder.
+       *
+       * @param string $url upload URL, goes into a regex
+       * @param string|false $root_dir bucket folder, goes into the replacement
+       * @param int $group number of the regex group that holds the month
+       * @return array
+       */
+      private function _match_any_month($url, $root_dir, $group) {
+        $url = preg_replace('~^(.+/)\d{4}/\d{2}(?=/|$)~', '$1(\d{4}/\d{2})', $url, 1, $dated);
+        if (!$dated) {
+          return array($url . '()', $root_dir); // no month folders, keep the group numbers
+        }
+
+        $month = apply_filters('wp_stateless_handle_root_dir', '%date_year/date_month%');
+        return array($url, str_replace($month, '${' . $group . '}', $root_dir));
       }
 
       /**
@@ -1180,6 +1201,7 @@ namespace wpCloud\StatelessMedia {
             $root_dir = trim($this->get('sm.root_dir'), '/ '); // Remove any forward slash and empty space.
             $root_dir = apply_filters("wp_stateless_handle_root_dir", $root_dir);
             $root_dir = !empty($root_dir) ? $root_dir . '/' : false;
+            list($url, $root_dir) = $this->_match_any_month($url, $root_dir, 2);
             $image_host = $this->get_gs_host() . '/' . ($root_dir ? $root_dir : '');
             $file_ext = $this->replaceable_file_types();
             $updated = $this->_convert_to_gs_link($meta, $image_host, $url, $file_ext);
@@ -1213,7 +1235,7 @@ namespace wpCloud\StatelessMedia {
           }
           return $meta;
         } elseif (is_string($meta)) {
-          return preg_replace('/(https?:\/\/' . str_replace('/', '\/', $url) . ')\/(.+?)(' . $file_ext . ')/i', $image_host . '$2$3', $meta);
+          return preg_replace('/(https?:\/\/' . str_replace('/', '\/', $url) . ')\/([^\'"\s]+?)(' . $file_ext . ')/i', $image_host . '$3$4', $meta);
         }
 
         return $meta;
