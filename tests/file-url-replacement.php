@@ -52,6 +52,7 @@ $checks = array(
   array( 'apostrophe after something that looks like a file type', $by_month, "$local/$now", "<a href=\"$local/$now/cat.jpg's.webp\">a</a>", "<a href=\"$local/$now/cat.jpg's.webp\">a</a>" ),
   array( 'very long address', $by_month, "$local/$now", "<a href=\"$local/$now/a.jpg?c=" . str_repeat( 'v', 1000000 ) . '">a</a>', "<a href=\"$local/$now/a.jpg?c=" . str_repeat( 'v', 1000000 ) . '">a</a>' ),
   array( 'address inside another address', $by_month, "$local/$now", "<a href=\"$local/2019/03/a.jpg?src='$local/2019/03/b.jpg'&amp;page=2\">a</a>", "<a href=\"$local/2019/03/a.jpg?src='$local/2019/03/b.jpg'&amp;page=2\">a</a>" ),
+  array( 'address in a link to another site', $by_month, "$local/$now", "<a href=\"https://viewer.example.org/?metadata='$local/$now/a.pdf'&amp;path=/data='$local/$now/a.pdf'\">a</a>", "<a href=\"https://viewer.example.org/?metadata='$local/$now/a.pdf'&amp;path=/data='$local/$now/a.pdf'\">a</a>" ),
   array( 'other folders in uploads', $by_month, "$local/$now", "<img src=\"$local/plugin/a.jpg\">", "<img src=\"$local/plugin/a.jpg\">" ),
   array( 'fixed upload folder that looks like a month', $by_month, 'https://www.example.com/files/2020/11', '<img src="https://www.example.com/files/2019/03/a.jpg">', '<img src="https://www.example.com/files/2019/03/a.jpg">' ),
   array( 'other sites', $by_month, "$local/$now", '<img src="https://www-example.com/wp-content/uploads/2019/03/a.jpg">', '<img src="https://www-example.com/wp-content/uploads/2019/03/a.jpg">' ),

@@ -1098,7 +1098,8 @@ namespace wpCloud\StatelessMedia {
               $url = 'https?:\/\/' . str_replace('/', '\/', $url);
               // (?|...) gives the groups the same numbers for both quotes.
               // An attribute name after ?, & or the ; of &amp; is a part of another address.
-              $pattern = "/(?<![?&;])(href|src|data|poster)=(?|(\")($url)\/([^\"\n]+?)($file_ext)\"|(')($url)\/([^'\n]+?)($file_ext)')/i";
+              // data and poster count only after a space or a quote, not as the end of metadata.
+              $pattern = "/(?<![?&;])(href|src|(?<=[\s\"'])(?:data|poster))=(?|(\")($url)\/([^\"\n]+?)($file_ext)\"|(')($url)\/([^'\n]+?)($file_ext)')/i";
               $file = '$5$6$2';
             } else {
               // As before: the current upload URL, in href and src only.
