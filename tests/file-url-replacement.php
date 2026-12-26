@@ -8,10 +8,12 @@
 
 $stateless = ud_get_stateless_media();
 $saved = array();
-foreach ( array( 'root_dir', 'body_rewrite_types' ) as $key ) {
+foreach ( array( 'root_dir', 'body_rewrite_types', 'bucket', 'custom_domain' ) as $key ) {
   $saved[ $key ] = $stateless->get( 'sm.' . $key );
 }
 $stateless->set( 'sm.body_rewrite_types', 'jpg jpeg png gif pdf' );
+$stateless->set( 'sm.bucket', 'bucket' );
+$stateless->set( 'sm.custom_domain', 'https://cdn.example.com' );
 
 $host = $stateless->get_gs_host();
 $local = 'https://example.com/wp-content/uploads';
@@ -37,6 +39,8 @@ $checks = array(
   array( 'bucket folder without months', '/media/', "$local/$now", "<img src=\"$local/2019/03/a.jpg\">", "<img src=\"$host/media/a.jpg\">" ),
   array( 'no month folders at all', '', $local, "<img src=\"$local/a.jpg\">", "<img src=\"$host/a.jpg\">" ),
   array( 'Stateless mode with a custom domain', $by_month, "$bucket/$now", "<img src=\"$bucket/2019/03/a.jpg\">", "<img src=\"$host/2019/03/a.jpg\">" ),
+  array( 'this month in a fixed folder too', "/archive/$now$by_month", "$local/$now", "<img src=\"$local/2019/03/a.jpg\">", "<img src=\"$host/archive/$now/2019/03/a.jpg\">" ),
+  array( 'fixed date after the month, Stateless mode', '/%date_year/date_month%/2020/11/', "$bucket/$now/2020/11", "<img src=\"$bucket/2019/03/2020/11/a.jpg\">", "<img src=\"$host/2019/03/2020/11/a.jpg\">" ),
   array( 'PDF preview of the File block (#800)', '/uploads/', "$bucket/uploads", "<object data=\"$bucket/uploads/a.pdf\" type=\"application/pdf\"></object>", "<object data=\"$host/uploads/a.pdf\" type=\"application/pdf\"></object>" ),
   array( 'poster of the Video block', $by_month, "$local/$now", "<video poster=\"$local/$now/a.jpg\" src=\"$local/$now/a.mp4\"></video>", "<video poster=\"$host/$now/a.jpg\" src=\"$local/$now/a.mp4\"></video>" ),
   array( 'image next to a file type that is not replaced', $by_month, "$local/$now", "<a href=\"$local/$now/a.webp\"><img src=\"$local/$now/a.jpg\"></a>", "<a href=\"$local/$now/a.webp\"><img src=\"$host/$now/a.jpg\"></a>" ),

@@ -1115,13 +1115,21 @@ namespace wpCloud\StatelessMedia {
        * @return array
        */
       private function _match_any_month($url, $root_dir, $group) {
-        $url = preg_replace('~^(.+/)\d{4}/\d{2}(?=/|$)~', '$1(\d{4}/\d{2})', $url, 1, $dated);
-        if (!$dated) {
+        // 0000/00 holds the place of the month, other dates in the bucket folder stay as they are.
+        $dir = apply_filters('wp_stateless_handle_root_dir', $this->get('sm.root_dir'), false, array('%date_year/date_month%' => '0000/00'));
+        $bucket_url = 'storage.googleapis.com/' . $this->get('sm.bucket') . '/';
+        $any_month_url = $url . '/' === $bucket_url . $root_dir
+          ? rtrim($bucket_url . $dir, '/') // Stateless mode, see filter_upload_dir()
+          : preg_replace('~/\d{4}/\d{2}$~', '/0000/00', $url);
+
+        if (substr_count($any_month_url, '0000/00') !== 1) {
           return array($url . '()', $root_dir); // no month folders, keep the group numbers
         }
 
-        $month = apply_filters('wp_stateless_handle_root_dir', '%date_year/date_month%');
-        return array($url, str_replace($month, '${' . $group . '}', $root_dir));
+        return array(
+          str_replace('0000/00', '(\d{4}/\d{2})', $any_month_url),
+          $root_dir ? str_replace('0000/00', '${' . $group . '}', $dir) . '/' : $root_dir
+        );
       }
 
       /**
