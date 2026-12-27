@@ -1097,9 +1097,15 @@ namespace wpCloud\StatelessMedia {
               list($url, $root_dir) = $any_month;
               $url = 'https?:\/\/' . str_replace('/', '\/', $url);
               // (?|...) gives the groups the same numbers for both quotes.
-              // An attribute name after ?, & or the ; of &amp; is a part of another address.
-              // data and poster count only after a space or a quote, not as the end of metadata.
-              $pattern = "/(?<![?&;])(href|src|(?<=[\s\"'])(?:data|poster))=(?|(\")($url)\/([^\"\n]+?)($file_ext)\"|(')($url)\/([^'\n]+?)($file_ext)')/i";
+              $address = "=(?|(\")($url)\/([^\"\n]+?)($file_ext)\"|(')($url)\/([^'\n]+?)($file_ext)')/i";
+              // Goes through a tag up to one attribute and skips the quoted values before it.
+              $attribute = '(?=\s)(?:[^>\s"\']++|"[^"]*+"|\'[^\']*+\'|\s(?!%1$s=))*+\s%1$s';
+              $pattern = array(
+                // An attribute name after ?, & or the ; of &amp; is a part of another address.
+                '/(?<![?&;])(href|src)' . $address,
+                // PDF previews and video posters.
+                '/(<object' . sprintf($attribute, 'data') . '|<video' . sprintf($attribute, 'poster') . ')' . $address,
+              );
               $file = '$5$6$2';
             } else {
               // As before: the current upload URL, in href and src only.
