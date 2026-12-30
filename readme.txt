@@ -4,9 +4,9 @@ Donate link: https://udx.io
 Tags: google cloud, google cloud storage, cdn, uploads, backup
 License: GPLv2 or later
 Requires PHP: 8.1
-Requires at least: 5.0
+Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 4.5.5
+Stable tag: 4.5.6
 
 Upload and serve your WordPress media files from Google Cloud Storage.
 
@@ -153,6 +153,10 @@ Before upgrading to WP-Stateless 3.2.0, please, make sure you use PHP 7.2 or abo
 Before upgrading to WP-Stateless 3.0, please, make sure you tested it on your development environment.
 
 == Changelog ==
+= 4.5.6 - 2026-12-30 =
+* SECURITY - enforce capability checks, module key/value allowlisting, and safe redirects (`wp_safe_redirect`) in `Module::save_modules()`, sanitize addon filter input, and escape rendered admin views (`addons-tab.php`, `compatibility-tab.php`, `processing_interface.php`, `status-sections/info.php`, `wp-stateless-media.php`).
+* FIX - remove all offloaded external image/CSS assets (remote addon icons, GitHub favicon, jsDelivr FontAwesome CDN), replace legacy `proc_open()` CLI wrapper with `WP_CLI::launch()`, remove unused `author-image@2x.png`, add `ABSPATH` direct-access guards, and align `Requires at least` with WordPress 6.1 for Plugin Check compliance.
+
 = 4.5.5 - 2026-12-30 =
 * FIX - catch `StorageClient` initialization exceptions on malformed ADC credential files, display a generic Multisite-scoped admin warning without exposing internal paths, and guard null `$gs_client` references in Stateless mode uploads and non-media sync.
 

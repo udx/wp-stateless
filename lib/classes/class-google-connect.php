@@ -517,7 +517,16 @@ if (!class_exists('wpCloud\StatelessMedia\GoogleConnect')) {
         $this->fail($this->start_error ?: __('The sign-in could not be prepared. Check the connection to the sign-in service and try again.', ud_get_stateless_media()->domain));
       }
       $this->track_event('clicked');
-      wp_redirect($auth_url, 303);
+      $auth_host = wp_parse_url(self::AUTH_ENDPOINT, PHP_URL_HOST);
+      $allow_auth_host = function ($hosts) use ($auth_host) {
+        if ($auth_host) {
+          $hosts[] = $auth_host;
+        }
+        return $hosts;
+      };
+      add_filter('allowed_redirect_hosts', $allow_auth_host);
+      wp_safe_redirect($auth_url, 303);
+      remove_filter('allowed_redirect_hosts', $allow_auth_host);
       exit;
     }
 

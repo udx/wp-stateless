@@ -16,6 +16,10 @@
 
 namespace wpCloud\StatelessMedia {
 
+  if (!defined('ABSPATH')) {
+    exit;
+  }
+
   if (!class_exists('wpCloud\StatelessMedia\Key_Crypto')) {
 
     final class Key_Crypto {

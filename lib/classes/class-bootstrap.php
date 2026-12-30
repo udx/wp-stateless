@@ -1795,11 +1795,13 @@ namespace wpCloud\StatelessMedia {
 
         if (defined('WP_STATELESS_MEDIA_HIDE_SETUP_ASSISTANT') && WP_STATELESS_MEDIA_HIDE_SETUP_ASSISTANT == true) {
           $url = $this->get_settings_page_url('?page=stateless-settings');
-          exit(wp_safe_redirect($url));
+          wp_safe_redirect($url);
+          exit;
         }
 
         if ($plugin == plugin_basename($this->boot_file)) {
-          exit(wp_safe_redirect(GoogleConnect::instance()->page_url()));
+          wp_safe_redirect(GoogleConnect::instance()->page_url());
+          exit;
         }
       }
 

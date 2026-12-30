@@ -1,10 +1,15 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+  exit;
+}
 /**
  * Plugin Name: WP-Stateless
  * Plugin URI: https://stateless.ci/
  * Description: Upload and serve your WordPress media files from Google Cloud Storage.
  * Author: UDX
- * Version: 4.5.5
+ * Version: 4.5.6
+ * Requires at least: 6.1
  * Requires PHP: 8.1
  * Text Domain: stateless-media
  * Author URI: https://udx.io
@@ -107,8 +112,9 @@ if( !function_exists( 'ud_stateless_media_message' ) ) {
   function ud_stateless_media_message() {
     global $_ud_stateless_media_error;
     if( !empty( $_ud_stateless_media_error ) ) {
-      $message = sprintf( __( '<p><b>%s</b> can not be initialized. %s</p>', 'stateless-media' ), 'Stateless Media', $_ud_stateless_media_error );
-      echo '<div class="error fade" style="padding:11px;">' . $message . '</div>';
+      /* translators: 1: Plugin name, 2: Error message */
+      $message = sprintf( __( '<p><b>%1$s</b> can not be initialized. %2$s</p>', 'stateless-media' ), 'Stateless Media', esc_html( $_ud_stateless_media_error ) );
+      echo '<div class="error fade" style="padding:11px;">' . wp_kses_post( $message ) . '</div>';
     }
   }
   add_action( 'admin_notices', 'ud_stateless_media_message' );

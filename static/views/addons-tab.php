@@ -1,16 +1,24 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+  exit;
+}
+
+$default_addon_icon = ud_get_stateless_media()->path('static/images/stateless.svg', 'url');
+?>
 <p>
-  <?php _e('Some WordPress plugins override or provide additional features for the Media Library, image upload, and processing. These add-ons offer compatibility features to ensure smooth operation and support the behavior of other plugins alongside WP-Stateless.', ud_get_stateless_media()->domain); ?>
+  <?php esc_html_e('Some WordPress plugins override or provide additional features for the Media Library, image upload, and processing. These add-ons offer compatibility features to ensure smooth operation and support the behavior of other plugins alongside WP-Stateless.', 'stateless-media'); ?>
 </p>
 
 <p>
-  <?php _e(
-          sprintf(
-            "If you experience any issues please contact us on <a href='%s' target='_blank' rel='noreferrer nofollow'>GitHub</a> or <a href='%s' target='_blank' rel='noreferrer nofollow'>Support page</a>.",
-            'https://github.com/udx/wp-stateless/issues',
-            'https://wordpress.org/support/plugin/wp-stateless/'
-          ),
-          ud_get_stateless_media()->domain
-        ); 
+  <?php
+  echo wp_kses_post(
+    sprintf(
+      /* translators: 1: GitHub issues URL, 2: WordPress.org support forum URL */
+      __("If you experience any issues please contact us on <a href='%1\$s' target='_blank' rel='noreferrer nofollow'>GitHub</a> or <a href='%2\$s' target='_blank' rel='noreferrer nofollow'>Support page</a>.", 'stateless-media'),
+      esc_url('https://github.com/udx/wp-stateless/issues'),
+      esc_url('https://wordpress.org/support/plugin/wp-stateless/')
+    )
+  );
   ?>
 </p>
 
@@ -20,84 +28,85 @@
       foreach ($filters as $id => $filter) {
         ?>
 
-        <li class="<?php echo $id ?>">
-          <a href="<?php printf($url, $id); ?>" <?php if ( $id == $current_filter ) echo 'class="current" aria-current="page"'; ?>>
-            <?php printf($filter->title, $filter->count); ?>
+        <li class="<?php echo esc_attr($id); ?>">
+          <a href="<?php echo esc_url(sprintf($url, rawurlencode($id))); ?>" <?php if ( $id == $current_filter ) echo 'class="current" aria-current="page"'; ?>>
+            <?php echo wp_kses_post(sprintf($filter->title, (int) $filter->count)); ?>
           </a>
           <?php if ( $id !== 'inactive' ) echo '|'; ?>
         </li>
 
         <?php
-      } 
+      }
     ?>
   </ul>
 </div>
 
 <div class="addons-list">
   <?php foreach ($addons as $id => $addon) : ?>
+      <?php $icon_src = !empty($addon->icon) ? $addon->icon : $default_addon_icon; ?>
 
-      <div class="addon-card <?php echo $addon->card_class;?>">
+      <div class="addon-card <?php echo esc_attr($addon->card_class); ?>">
 
         <?php if ($addon->status) : ?>
-          <div class="addon-status"><?php echo $addon->status; ?></div>
+          <div class="addon-status"><?php echo esc_html($addon->status); ?></div>
         <?php endif; ?>
 
         <div class="addon-head">
           <div class="addon-icon">
-            <a href="<?php echo $addon->link ?>" target="_blank">
-              <img src="<?php echo $addon->icon; ?>" alt="<?php echo $addon->title; ?>">
+            <a href="<?php echo esc_url($addon->link); ?>" target="_blank" rel="noopener noreferrer">
+              <img src="<?php echo esc_url($icon_src); ?>" alt="<?php echo esc_attr($addon->title); ?>">
             </a>
           </div>
 
           <div class="addon-info">
             <h2 class="addon-title">
-              <a href="<?php echo $addon->link; ?>" target="_blank"><?php echo $addon->title; ?></a>
+              <a href="<?php echo esc_url($addon->link); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($addon->title); ?></a>
             </h2>
-            
-            <div class="addon-description"><?php echo $addon->description; ?></div>
+
+            <div class="addon-description"><?php echo wp_kses_post($addon->description); ?></div>
           </div>
         </div>
 
         <div class="addon-actions">
-          <div class="hs-web-interactive-inline hs-wrap" style="" data-hubspot-wrapper-cta-id="<?php echo $addon->hubspot_id?>">
+          <div class="hs-web-interactive-inline hs-wrap" data-hubspot-wrapper-cta-id="<?php echo esc_attr($addon->hubspot_id); ?>">
             <?php if ( !empty($addon->activate_link) ) : ?>
-              <a href="<?php echo $addon->activate_link?>" 
+              <a href="<?php echo esc_url($addon->activate_link); ?>"
                 class="button-action button button-primary <?php if ( $addon->active ) echo 'disabled'; ?>"
-              >Activate</a> 
+              ><?php esc_html_e('Activate', 'stateless-media'); ?></a>
             <?php else : ?>
 
               <?php if ( !empty($addon->hubspot_link) ) : ?>
-                <a href="<?php echo $addon->hubspot_link?>" 
-                  class="hs-inline-web-interactive-<?php echo $addon->hubspot_id?> button-action button button-primary" 
-                  data-hubspot-cta-id="<?php echo $addon->hubspot_id?>"
-                  target="_blank" rel="noopener" crossorigin="anonymous" onerror="this.style.display='none'"
-                >Download</a> 
-              <?php else : // HubSpot does not work as expected ?>
-                <a href="<?php echo $addon->wp?>" 
-                  class="button-action button button-primary" 
-                  target="_blank" rel="noopener" crossorigin="anonymous"
-                >Download</a> 
-              <?php endif; ?>  
+                <a href="<?php echo esc_url($addon->hubspot_link); ?>"
+                  class="hs-inline-web-interactive-<?php echo esc_attr($addon->hubspot_id); ?> button-action button button-primary"
+                  data-hubspot-cta-id="<?php echo esc_attr($addon->hubspot_id); ?>"
+                  target="_blank" rel="noopener noreferrer"
+                ><?php esc_html_e('Download', 'stateless-media'); ?></a>
+              <?php else : ?>
+                <a href="<?php echo esc_url($addon->wp); ?>"
+                  class="button-action button button-primary"
+                  target="_blank" rel="noopener noreferrer"
+                ><?php esc_html_e('Download', 'stateless-media'); ?></a>
+              <?php endif; ?>
 
-            <?php endif; ?>  
+            <?php endif; ?>
           </div>
 
           <div class="addon-secondary-actions">
-            <a href="<?php echo $addon->link?>" class="addon-secondary-link" target="_blank" rel="noopener" crossorigin="anonymous">
-              <span class="dashicons dashicons-book-alt"></span> <?php _e('Docs', ud_get_stateless_media()->domain)?>
+            <a href="<?php echo esc_url($addon->link); ?>" class="addon-secondary-link" target="_blank" rel="noopener noreferrer">
+              <span class="dashicons dashicons-book-alt"></span> <?php esc_html_e('Docs', 'stateless-media'); ?>
             </a>
 
             <?php if ($addon->wp) : ?>
-              <a href="<?php echo $addon->wp?>" class="addon-secondary-link" target="_blank" rel="noopener" crossorigin="anonymous">
-                <span class="dashicons dashicons-wordpress"></span> <?php _e('WordPress', ud_get_stateless_media()->domain)?>
+              <a href="<?php echo esc_url($addon->wp); ?>" class="addon-secondary-link" target="_blank" rel="noopener noreferrer">
+                <span class="dashicons dashicons-wordpress"></span> <?php esc_html_e('WordPress', 'stateless-media'); ?>
               </a>
-            <?php endif; ?>  
+            <?php endif; ?>
 
             <?php if ($addon->repo) : ?>
-              <a href="https://github.com/<?php echo $addon->repo?>" class="addon-secondary-link" target="_blank" rel="noopener" crossorigin="anonymous">
-                <img src="https://github.githubassets.com/favicons/favicon.svg" class="gh-icon"></span> <?php _e('GitHub', ud_get_stateless_media()->domain)?>
+              <a href="<?php echo esc_url('https://github.com/' . ltrim((string) $addon->repo, '/')); ?>" class="addon-secondary-link" target="_blank" rel="noopener noreferrer">
+                <span class="dashicons dashicons-external"></span> <?php esc_html_e('GitHub', 'stateless-media'); ?>
               </a>
-            <?php endif; ?>  
+            <?php endif; ?>
           </div>
         </div>
 
@@ -105,4 +114,3 @@
 
   <?php endforeach; ?>
 </div>
-
