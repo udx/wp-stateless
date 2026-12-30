@@ -1095,15 +1095,75 @@ namespace wpCloud\StatelessMedia {
             $root_dir = !empty($root_dir) ? $root_dir . '/' : false;
             $image_host = $this->get_gs_host();
             $file_ext = $this->replaceable_file_types();
-            $content = preg_replace(
-              '/(href|src)=(\'|")(https?:\/\/' . str_replace('/', '\/', $url) . ')\/(.+?)(' . $file_ext . ')(\'|")/i',
-              '$1=$2' . $image_host . '/' . ($root_dir ? $root_dir : '') . '$4$5$6',
-              $content
-            );
+            $any_month = $this->_match_any_month($url, $upload_data['subdir'], $root_dir);
+            if ($any_month) {
+              list($url, $root_dir) = $any_month;
+              $url = 'https?:\/\/' . str_replace('/', '\/', $url);
+              // (?|...) gives the groups the same numbers for both quotes.
+              $address = "=(?|(\")($url)\/([^\"\n]+?)($file_ext)\"|(')($url)\/([^'\n]+?)($file_ext)')/i";
+              // Goes through a tag up to one attribute and skips the quoted values before it.
+              $attribute = '(?=\s)(?:[^>\s"\']++|"[^"]*+"|\'[^\']*+\'|\s(?!%1$s=))*+\s%1$s';
+              $pattern = array(
+                // An attribute name after ?, & or the ; of &amp; is a part of another address.
+                '/(?<![?&;])(href|src)' . $address,
+                // PDF previews and video posters.
+                '/(<object' . sprintf($attribute, 'data') . '|<video' . sprintf($attribute, 'poster') . ')' . $address,
+              );
+              $file = '$5$6$2';
+            } else {
+              // As before: the current upload URL, in href and src only.
+              $pattern = '/(href|src)=(\'|")(https?:\/\/' . str_replace('/', '\/', $url) . ')\/(.+?)(' . $file_ext . ')(\'|")/i';
+              $file = '$4$5$6';
+            }
+            $replacement = '$1=$2' . $image_host . '/' . ($root_dir ? $root_dir : '') . $file;
+            // preg_replace() returns null when it hits a PCRE limit, keep the content then.
+            $content = preg_replace($pattern, $replacement, $content) ?? $content;
           }
         }
 
         return $content;
+      }
+
+      /**
+       * wp_upload_dir() and the bucket folder point at the current month,
+       * but a file stays in the month it was uploaded in.
+       * Makes the URL match any month and puts the matched month into the bucket folder.
+       *
+       * @param string $url upload URL without the scheme
+       * @param string $subdir month folder that WordPress added to the upload URL, if any
+       * @param string|false $root_dir bucket folder
+       * @return array|null upload URL as a regex with one group, bucket folder where ${4} is that group,
+       *                    null when an address can't be matched to one file in the bucket
+       */
+      private function _match_any_month($url, $subdir, $root_dir) {
+        if (is_multisite()) {
+          return null; // the folder wildcards keep the first site after switch_to_blog(), and sites can share a folder
+        }
+
+        // __month__ holds the place of the month, other dates in the folders stay as they are.
+        $dir = (string) apply_filters('wp_stateless_handle_root_dir', $this->get('sm.root_dir'), false, array(
+          '%date_year/date_month%' => '__month__',
+        ));
+        $bucket_url = 'storage.googleapis.com/' . $this->get('sm.bucket') . '/';
+        $any_month_url = $url;
+        if ($url . '/' === $bucket_url . $root_dir) {
+          $any_month_url = rtrim($bucket_url . $dir, '/'); // Stateless mode, see filter_upload_dir()
+        } elseif (preg_match('~^/\d{4}/\d{2}$~', $subdir) && substr($url, -8) === $subdir) {
+          $any_month_url = substr($url, 0, -7) . '__month__';
+        }
+
+        $months = array(substr_count($any_month_url, '__month__'), substr_count($dir, '__month__'));
+        if ($months === array(0, 0)) {
+          return array(preg_quote($url) . '()', $root_dir); // no month folders, keep the group numbers
+        }
+        if ($months !== array(1, 1)) {
+          return null; // months only on one side
+        }
+
+        return array(
+          str_replace('__month__', '(\d{4}/\d{2})', preg_quote($any_month_url)),
+          str_replace('__month__', '${4}', $dir) . '/'
+        );
       }
 
       /**
