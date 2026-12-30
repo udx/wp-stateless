@@ -134,6 +134,10 @@ namespace wpCloud\StatelessMedia {
           if ($sm_mode == 'stateless' && !wp_doing_ajax()) {
             global $gs_client;
 
+            if (empty($gs_client) || !is_object($gs_client)) {
+              return false;
+            }
+
             $gs_name = apply_filters('wp_stateless_file_name', $name, $args['name_with_root']);
 
             //Bucket
