@@ -17,9 +17,6 @@ $github_url  = 'https://github.com/udx/wp-stateless';
   <div class="sm-about-board">
     <div class="sm-about-rail">
       <div class="sm-about-header">
-        <a href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer" class="sm-about-udx-link">
-          <img src="<?php echo esc_url($udx_logo); ?>" alt="UDX" class="sm-about-udx-logo">
-        </a>
         <h2 class="sm-about-headline"><?php esc_html_e('WordPress on Google Cloud, without the hosting ceiling.', $domain); ?></h2>
         <p class="sm-about-lead">
           <?php esc_html_e('WP-Stateless is built and maintained by UDX. We run media-heavy WordPress platforms in Google Cloud every day -- when your staging workflow or traffic outgrows managed hosting, our engineers help you move up cleanly.', $domain); ?>
@@ -53,9 +50,13 @@ $github_url  = 'https://github.com/udx/wp-stateless';
         <a class="sm-about-text-link" href="<?php echo esc_url($github_url); ?>" target="_blank" rel="noopener noreferrer">
           <?php esc_html_e('GitHub', $domain); ?>
         </a>
-        <a class="sm-about-text-link" href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer">
-          udx.io &rarr;
+      </div>
+
+      <div class="sm-about-byline">
+        <a href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer" class="sm-about-udx-link">
+          <img src="<?php echo esc_url($udx_logo); ?>" alt="UDX" class="sm-about-udx-logo">
         </a>
+        <span><?php esc_html_e('Built and maintained by UDX', $domain); ?> &middot; <a href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer">udx.io</a></span>
       </div>
     </div>
 

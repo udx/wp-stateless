@@ -1305,6 +1305,8 @@ namespace wpCloud\StatelessMedia {
         $settings['is_multisite'] = is_multisite();
         if (defined('WP_STATELESS_MEDIA_JSON_KEY') && WP_STATELESS_MEDIA_JSON_KEY) {
           $settings['key_json'] = "Currently configured via a constant.";
+        } elseif (!empty($settings['key_json'])) {
+          $settings['key_json'] = '';
         }
         wp_localize_script('wp-stateless', 'wp_stateless_settings', $settings);
 

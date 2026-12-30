@@ -294,19 +294,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-}
-
-.sm-about-udx-link {
-  display: inline-block;
-  margin-bottom: 18px;
-  text-decoration: none;
-}
-
-.sm-about-udx-logo {
-  display: block;
-  height: 26px;
-  width: auto;
+  gap: 24px;
 }
 
 .sm-about-headline {
@@ -388,10 +376,43 @@
   text-decoration: underline;
 }
 
+.sm-about-byline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid #dcdcde;
+  font-size: 13px;
+  color: #555e76;
+}
+
+.sm-about-udx-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.sm-about-udx-logo {
+  display: block;
+  height: 18px;
+  width: auto;
+}
+
+.sm-about-byline a {
+  color: #19234C;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sm-about-byline a:hover {
+  color: #303fe9;
+  text-decoration: underline;
+}
+
 .sm-about-visual {
   background: transparent;
   border: 0;
-  padding: 4px 0 0;
+  padding: 2px 0 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
