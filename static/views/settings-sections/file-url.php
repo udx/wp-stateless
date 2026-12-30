@@ -46,7 +46,7 @@
             <?php endforeach; ?>
           </select>
           
-          <input type="text" style="display: none;" id="sm_root_dir" value="<?php echo $sm->root_dir; ?>" />
+          <input type="text" style="display: none;" id="sm_root_dir" value="<?php echo esc_attr($sm->root_dir); ?>" />
         </div>
 
         <p class="description">
@@ -61,7 +61,7 @@
 
       <p>
         <label for="custom_domain">
-          <input name="sm[custom_domain]" value="<?php echo $sm->custom_domain; ?>" type="text" id="custom_domain" class="regular-text ltr" placeholder="">
+          <input name="sm[custom_domain]" value="<?php echo esc_attr($sm->custom_domain); ?>" type="text" id="custom_domain" class="regular-text ltr" placeholder="">
         </label>
       </p>
 

@@ -93,16 +93,23 @@ namespace wpCloud\StatelessMedia {
           $queryParams = $request->get_json_params();
           if (empty($queryParams)) throw new \Exception('Query is empty');
 
-          $bucketName = isset($queryParams['bucket_name']) ? $queryParams['bucket_name'] : null;
-          $privateKeyData = isset($queryParams['private_key_data']) ? $queryParams['private_key_data'] : null;
+          $bucketName = isset($queryParams['bucket_name']) ? sanitize_text_field((string) $queryParams['bucket_name']) : '';
+          $bucketName = trim($bucketName);
+          $privateKeyData = isset($queryParams['private_key_data']) ? (string) $queryParams['private_key_data'] : '';
 
-          if (!$bucketName || !$privateKeyData) {
+          if ($bucketName === '' || $privateKeyData === '') {
             throw new \Exception('bucket_name and private_key_data are required');
           }
 
-          if ($privateKeyData) {
-            $privateKeyData = base64_decode($privateKeyData);
+          if (!Key_Crypto::is_valid_bucket_name($bucketName)) {
+            return new \WP_Error('invalid_bucket_name', 'Invalid GCS bucket name', ['status' => 400]);
           }
+
+          $decodedKey = base64_decode($privateKeyData, true);
+          if ($decodedKey === false || !is_array(json_decode($decodedKey, true))) {
+            return new \WP_Error('invalid_private_key', 'Invalid service account key JSON', ['status' => 400]);
+          }
+          $encryptedKeyData = Key_Crypto::encrypt($decodedKey);
 
           switch (self::$tokenData->is_network) {
             case true:
@@ -125,7 +132,7 @@ namespace wpCloud\StatelessMedia {
                 update_site_option('sm_mode', 'ephemeral');
               }
               update_site_option('sm_bucket', $bucketName);
-              update_site_option('sm_key_json', $privateKeyData);
+              update_site_option('sm_key_json', $encryptedKeyData);
               break;
 
             case false:
@@ -148,7 +155,7 @@ namespace wpCloud\StatelessMedia {
                 update_option('sm_mode', 'ephemeral');
               }
               update_option('sm_bucket', $bucketName);
-              update_option('sm_key_json', $privateKeyData);
+              update_option('sm_key_json', $encryptedKeyData);
               break;
           }
 

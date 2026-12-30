@@ -68,7 +68,7 @@ namespace wpCloud\StatelessMedia {
       protected function __construct($args) {
         global $current_blog;
         $this->bucket = $args['bucket'];
-        $this->key_json = json_decode($args['key_json'], 1);
+        $this->key_json = !empty($args['key_json']) ? json_decode($args['key_json'], 1) : null;
 
         // May be Loading Google SDK....
         if (!class_exists('\Google\Client')) {
@@ -101,7 +101,11 @@ namespace wpCloud\StatelessMedia {
         } else {
           // May be delete warning transient if it was set
           $this->_deleteWarning();
-          $this->client->setAuthConfig($this->key_json);
+          if (empty($this->key_json) && Utility::use_adc()) {
+            $this->client->useApplicationDefaultCredentials();
+          } else {
+            $this->client->setAuthConfig($this->key_json);
+          }
         }
 
         if (isset($current_blog) && isset($current_blog->domain)) {
@@ -417,6 +421,14 @@ namespace wpCloud\StatelessMedia {
         try {
           $this->service->buckets->get($this->bucket);
         } catch (Exception $e) {
+          if ((int) $e->getCode() === 403) {
+            try {
+              $this->service->objects->listObjects($this->bucket, array('maxResults' => 1));
+              return true;
+            } catch (Exception $listException) {
+              return $e;
+            }
+          }
           return $e;
         }
         return true;
@@ -444,14 +456,18 @@ namespace wpCloud\StatelessMedia {
               throw new Exception(__('<b>Bucket</b> parameter must be provided.'));
             }
 
-            $json = "{}";
+            $use_adc = empty($args['key_json']) && Utility::use_adc();
 
-            if (!empty($args['key_json'])) {
-              $json = json_decode($args['key_json']);
-            }
+            if (!$use_adc) {
+              $json = "{}";
 
-            if (!$json || !property_exists($json, 'private_key')) {
-              throw new Exception(__('<b>Service Account JSON</b> is invalid.'));
+              if (!empty($args['key_json'])) {
+                $json = json_decode($args['key_json']);
+              }
+
+              if (!$json || !property_exists($json, 'private_key')) {
+                throw new Exception(__('<b>Service Account JSON</b> is invalid.'));
+              }
             }
 
             self::$instance = new self($args);

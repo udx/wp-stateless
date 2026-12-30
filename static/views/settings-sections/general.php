@@ -91,7 +91,7 @@
       <div class="body_rewrite_types supported-file-types">
         <p>
           <label for="body_rewrite_types">
-            <input name="sm[body_rewrite_types]" type="text" id="body_rewrite_types" class="regular-text ltr" value="<?php echo $sm->body_rewrite_types; ?>">
+            <input name="sm[body_rewrite_types]" type="text" id="body_rewrite_types" class="regular-text ltr" value="<?php echo esc_attr($sm->body_rewrite_types); ?>">
           </label>
         </p>
         
@@ -140,7 +140,7 @@
 
       <div class="sm-status-email-address">
         <label for="status_email_address">
-          <input name="sm[status_email_address]" type="text" id="status_status_email_addressemail" class="regular-text ltr" value="<?php echo $sm->status_email_address; ?>">
+          <input name="sm[status_email_address]" type="text" id="status_status_email_addressemail" class="regular-text ltr" value="<?php echo esc_attr($sm->status_email_address); ?>">
         </label>
 
         <p class="description">

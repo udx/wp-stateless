@@ -254,6 +254,7 @@ if (!class_exists('wpCloud\StatelessMedia\GoogleConnect')) {
       $settings = (object) ud_get_stateless_media()->get('sm');
       if ($this->network_scope()) {
         foreach (array('bucket', 'key_json', 'mode') as $key) $settings->$key = $this->read_option('sm_' . $key, $key === 'mode' ? 'disabled' : '');
+        $settings->key_json = Key_Crypto::decrypt($settings->key_json);
       }
       if ($default_project === '' && (empty($settings->key_json) || empty($settings->bucket))) $default_project = '__new__';
       $suggested_project = preg_replace('/[^a-zA-Z0-9\x20\x21\x22\x27-]/', '-', get_bloginfo('name'));
@@ -1895,7 +1896,7 @@ if (!class_exists('wpCloud\StatelessMedia\GoogleConnect')) {
         $log[] = 'Service account granted Storage Admin on this bucket only';
 
         /* 6. Key. Remember the key this site used before so it can be revoked once the new one is saved. */
-        $configured_key = json_decode((string) $this->read_option('sm_key_json', ''), true);
+        $configured_key = json_decode(Key_Crypto::decrypt($this->read_option('sm_key_json', '')), true);
         $previous_key   = $configured_key;
         $checkpoint = json_decode($this->decrypt((string) $this->read_option(self::SETUP_KEY_OPTION, '')), true);
         if (is_array($checkpoint) && isset($checkpoint['bucket'], $checkpoint['sa_email'], $checkpoint['key']) && $checkpoint['bucket'] === $bucket && $checkpoint['sa_email'] === $sa_email) {
@@ -1966,7 +1967,7 @@ if (!class_exists('wpCloud\StatelessMedia\GoogleConnect')) {
         /* 8. Save plugin settings */
         $this->assert_provision_lock();
         $this->write_option('sm_bucket', $bucket);
-        $this->write_option('sm_key_json', $key_json);
+        $this->write_option('sm_key_json', Key_Crypto::encrypt($key_json));
         $this->write_option('sm_mode', $mode);
         // Uploads to a uniform-access bucket must leave per-object permissions alone; see Utility::skip_acl_set().
         if ($uniform) {
@@ -2096,7 +2097,7 @@ if (!class_exists('wpCloud\StatelessMedia\GoogleConnect')) {
       $stored = (string) $this->read_option(self::SETUP_KEY_OPTION, '');
       if ($stored === '') return;
       if ($revoke) {
-        $current = json_decode((string) $this->read_option('sm_key_json', ''), true);
+        $current = json_decode(Key_Crypto::decrypt($this->read_option('sm_key_json', '')), true);
         $leftovers = $this->setup_leftover_keys(json_decode($this->decrypt($stored), true), $current);
         if ($leftovers) {
           $pending = $this->read_option(self::PENDING_KEYS_OPTION, array());
@@ -2114,7 +2115,7 @@ if (!class_exists('wpCloud\StatelessMedia\GoogleConnect')) {
       $pending = $this->read_option(self::PENDING_KEYS_OPTION, array());
       if (!is_array($pending) || !$pending) return $failed;
       // Never revoke the key the site is configured with, however it got onto this list.
-      $current = json_decode((string) $this->read_option('sm_key_json', ''), true);
+      $current = json_decode(Key_Crypto::decrypt($this->read_option('sm_key_json', '')), true);
       $in_use  = is_array($current) && !empty($current['client_email']) && !empty($current['private_key_id']) ? $current['client_email'] . '/' . $current['private_key_id'] : '';
       foreach (array_keys($pending) as $name) {
         if ($name === $in_use) {

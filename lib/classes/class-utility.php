@@ -60,6 +60,15 @@ namespace wpCloud\StatelessMedia {
         return $uniform === $bucket;
       }
 
+      /**
+       * Whether Application Default Credentials (e.g. GKE Workload Identity) are enabled.
+       *
+       * @return bool
+       */
+      public static function use_adc() {
+        return defined('WP_STATELESS_USE_ADC') && WP_STATELESS_USE_ADC;
+      }
+
       private static function record_upload_error($attachment_id, $size, $message) {
         self::$upload_errors[$attachment_id][$size] = $size . ': ' . $message;
       }

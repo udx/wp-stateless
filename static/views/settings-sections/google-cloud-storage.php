@@ -3,7 +3,11 @@
 
   <td>
     <?php
-    $gcs_configured = !empty($sm->key_json) && !empty($sm->bucket);
+    $use_adc = wpCloud\StatelessMedia\Utility::use_adc();
+    $gcs_configured = (!empty($sm->key_json) || $use_adc) && !empty($sm->bucket);
+    $key_readonly = !empty($sm->readonly['key_json']);
+    $key_status = isset($sm->key_json_status) ? (string) $sm->key_json_status : '';
+    $has_stored_key = !empty($sm->key_json) || $key_status === 'decrypt_failed' || $key_status === 'missing_key';
     $connect_hidden = wpCloud\StatelessMedia\GoogleConnect::hidden_for_site() && !wpCloud\StatelessMedia\GoogleConnect::instance()->network_scope();
     if (defined('WP_STATELESS_MEDIA_HIDE_SETUP_ASSISTANT') && WP_STATELESS_MEDIA_HIDE_SETUP_ASSISTANT == true) $connect_hidden = true;
     ?>
@@ -24,7 +28,7 @@
 
       <p>
         <label for="bucket_name">
-          <input name="sm[bucket]" type="text" id="bucket_name" class="regular-text ltr" value="<?php echo $sm->bucket?>">
+          <input name="sm[bucket]" type="text" id="bucket_name" class="regular-text ltr" value="<?php echo esc_attr($sm->bucket); ?>">
         </label>
       </p>
 
@@ -37,6 +41,16 @@
 
       <h4><?php _e('Service Account JSON', ud_get_stateless_media()->domain); ?></h4>
 
+      <?php if ($use_adc && empty($sm->key_json)) : ?>
+        <p class="description"><strong><?php _e('Authenticated via Application Default Credentials / Workload Identity (WP_STATELESS_USE_ADC). No static service account key is stored.', ud_get_stateless_media()->domain); ?></strong></p>
+      <?php elseif ($key_readonly) : ?>
+        <p class="description"><strong><?php _e('Service account key is configured via constant or environment variable and is not displayed here.', ud_get_stateless_media()->domain); ?></strong></p>
+      <?php elseif ($key_status === 'decrypt_failed' || $key_status === 'missing_key') : ?>
+        <p class="description" style="color:#b32d2e;"><strong><?php _e('An encrypted service account key is stored, but could not be decrypted (wp-config.php salts changed or are missing). Paste a replacement JSON key below or reconnect with Stateless Connect.', ud_get_stateless_media()->domain); ?></strong></p>
+      <?php elseif ($has_stored_key) : ?>
+        <p class="description"><strong><?php echo esc_html($key_status === 'decrypted' ? __('A service account key is configured and encrypted at rest. For security, the private key is not displayed here. Leave blank to keep the current key, or paste a new JSON key below to replace it.', ud_get_stateless_media()->domain) : __('A service account key is configured. Leave blank to keep the current key, or paste a new JSON key below to replace it.', ud_get_stateless_media()->domain)); ?></strong></p>
+      <?php endif; ?>
+
       <p>
         <label for="service_account_json">
           <textarea name="sm[key_json]"
@@ -47,9 +61,19 @@
             autocorrect="off"
             autocapitalize="off"
             spellcheck="false"
-          ><?php echo $sm->key_json; ?></textarea>
+            placeholder="<?php echo esc_attr($has_stored_key ? __('Stored securely -- leave blank to keep current key, or paste a new JSON key to replace it', ud_get_stateless_media()->domain) : ''); ?>"
+          ></textarea>
         </label>
       </p>
+
+      <?php if ($has_stored_key && !$key_readonly) : ?>
+        <p>
+          <label for="sm_clear_key_json">
+            <input type="checkbox" name="sm_clear_key_json" id="sm_clear_key_json" value="1">
+            <?php _e('Remove stored service account key when saving', ud_get_stateless_media()->domain); ?>
+          </label>
+        </p>
+      <?php endif; ?>
 
       <p class="description">
         <strong id="notice-key_json"></strong>
@@ -63,7 +87,7 @@
 
       <p>
         <label for="gcs_cache_control_text">
-          <input name="sm[cache_control]" type="text" id="gcs_cache_control_text" class="regular-text ltr" placeholder="<?php echo ud_get_stateless_media()->get_default_cache_control(); ?>" value="<?php echo $sm->cache_control; ?>">
+          <input name="sm[cache_control]" type="text" id="gcs_cache_control_text" class="regular-text ltr" placeholder="<?php echo esc_attr(ud_get_stateless_media()->get_default_cache_control()); ?>" value="<?php echo esc_attr($sm->cache_control); ?>">
         </label>
       </p>
 

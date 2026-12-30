@@ -450,19 +450,20 @@ namespace wpCloud\StatelessMedia {
 
         $json_key = json_decode($this->settings->get('sm.key_json'), true);
 
-        if (!empty($json_key)) {
-          return new StorageClient(
-            [
-              'keyFile' => $json_key,
-              'httpHandler' => function ($request, $options) use ($httpHandler) {
-                $xGoogApiClientHeader = $request->getHeaderLine('x-goog-api-client');
-                $request = $request->withHeader('x-goog-api-client', $xGoogApiClientHeader);
+        if (!empty($json_key) || Utility::use_adc()) {
+          $config = [
+            'httpHandler' => function ($request, $options) use ($httpHandler) {
+              $xGoogApiClientHeader = $request->getHeaderLine('x-goog-api-client');
+              $request = $request->withHeader('x-goog-api-client', $xGoogApiClientHeader);
 
-                return call_user_func_array($httpHandler, [$request, $options]);
-              },
-              'authHttpHandler' => HttpHandlerFactory::build(),
-            ]
-          );
+              return call_user_func_array($httpHandler, [$request, $options]);
+            },
+            'authHttpHandler' => HttpHandlerFactory::build(),
+          ];
+          if (!empty($json_key)) {
+            $config['keyFile'] = $json_key;
+          }
+          return new StorageClient($config);
         }
       }
 
@@ -1635,7 +1636,7 @@ namespace wpCloud\StatelessMedia {
 
           $key_json = $this->get('sm.key_json');
           if (empty($key_json)) {
-            $key_json = get_site_option('sm_key_json');
+            $key_json = Key_Crypto::decrypt(get_site_option('sm_key_json'));
           }
 
           /* Try to initialize GS Client */
@@ -1760,7 +1761,7 @@ namespace wpCloud\StatelessMedia {
        * @param string $plugin
        */
       public function redirect_to_splash($plugin = '') {
-        $configured = $this->settings->get('sm.key_json') && $this->settings->get('sm.bucket');
+        $configured = ($this->settings->get('sm.key_json') || Utility::use_adc()) && $this->settings->get('sm.bucket');
 
         if (defined('WP_CLI') || $configured || isset($_POST['checked']) && count($_POST['checked']) > 1) {
           return;

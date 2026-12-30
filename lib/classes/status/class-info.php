@@ -41,11 +41,18 @@ class Info {
    * Check AJAX requests are working
    */
   public function check_ajax() {
-    if ( !check_ajax_referer('stateless_check_ajax') ) {
+    if ( !check_ajax_referer('stateless_check_ajax', false, false) ) {
       wp_send_json_error([
         'status' => __('Error', ud_get_stateless_media()->domain),
         'message' => __('Invalid nonce', ud_get_stateless_media()->domain),
-      ]);
+      ], 403);
+    }
+
+    if ( !current_user_can('manage_options') ) {
+      wp_send_json_error([
+        'status' => __('Error', ud_get_stateless_media()->domain),
+        'message' => __('You are not allowed to do this action.', ud_get_stateless_media()->domain),
+      ], 403);
     }
 
     wp_send_json_success([
