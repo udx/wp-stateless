@@ -462,6 +462,8 @@ namespace wpCloud\StatelessMedia {
           ];
           if (!empty($json_key)) {
             $config['keyFile'] = $json_key;
+          } elseif ($adc_key_path = $this->settings->get('sm.adc_key_file_path')) {
+            $config['keyFilePath'] = $adc_key_path;
           }
           return new StorageClient($config);
         }

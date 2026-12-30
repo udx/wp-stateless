@@ -349,8 +349,9 @@ namespace wpCloud\StatelessMedia {
                 && (!is_array($decoded_key_file) || empty($decoded_key_file['private_key']));
 
               if ($is_adc_federated) {
-                if ($key_file_path !== $google_app_key_file) {
-                  putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $key_file_path);
+                $this->set('sm.adc_key_file_path', $key_file_path);
+                if ($key_file_path !== $google_app_key_file && function_exists('putenv')) {
+                  @putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $key_file_path);
                 }
               } else {
                 $this->set( 'sm.key_json', $key_file_contents );

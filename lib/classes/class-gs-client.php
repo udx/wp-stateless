@@ -102,7 +102,12 @@ namespace wpCloud\StatelessMedia {
           // May be delete warning transient if it was set
           $this->_deleteWarning();
           if (empty($this->key_json) && Utility::use_adc()) {
-            $this->client->useApplicationDefaultCredentials();
+            $adc_key_path = function_exists('ud_get_stateless_media') ? ud_get_stateless_media()->get('sm.adc_key_file_path') : '';
+            if (!empty($adc_key_path) && is_readable($adc_key_path)) {
+              $this->client->setAuthConfig($adc_key_path);
+            } else {
+              $this->client->useApplicationDefaultCredentials();
+            }
           } else {
             $this->client->setAuthConfig($this->key_json);
           }
