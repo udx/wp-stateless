@@ -421,7 +421,11 @@ namespace wpCloud\StatelessMedia {
         try {
           $this->service->buckets->get($this->bucket);
         } catch (Exception $e) {
-          if ((int) $e->getCode() === 403) {
+          // Bucket-scoped roles/storage.objectAdmin grants object operations without
+          // storage.buckets.get. That is sufficient for CDN, Ephemeral, and Backup modes,
+          // whereas Stateless mode's stream wrapper mkdir() still requires bucket metadata.
+          $mode = function_exists('ud_get_stateless_media') ? ud_get_stateless_media()->get('sm.mode') : '';
+          if ((int) $e->getCode() === 403 && $mode !== 'stateless') {
             try {
               $this->service->objects->listObjects($this->bucket, array('maxResults' => 1));
               return true;

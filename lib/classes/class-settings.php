@@ -130,17 +130,6 @@ namespace wpCloud\StatelessMedia {
        * Init
        */
       public function init(){
-        $this->save_media_settings();
-
-        add_action('admin_menu', array( $this, 'admin_menu' ));
-
-        /**
-         * Manage specific Network Settings
-         */
-        if( is_network_admin() ) {
-          add_action( 'network_admin_menu', array( $this, 'network_admin_menu' ));
-        }
-
         $site_url = parse_url( site_url() );
         $site_url['path'] = isset($site_url['path']) ? $site_url['path'] : '';
         $this->wildcards = array(
@@ -176,6 +165,17 @@ namespace wpCloud\StatelessMedia {
             "\d{4}\/\d{2}"
           ]
         );
+
+        $this->save_media_settings();
+
+        add_action('admin_menu', array( $this, 'admin_menu' ));
+
+        /**
+         * Manage specific Network Settings
+         */
+        if( is_network_admin() ) {
+          add_action( 'network_admin_menu', array( $this, 'network_admin_menu' ));
+        }
       }
 
       /**
@@ -252,9 +252,12 @@ namespace wpCloud\StatelessMedia {
               if ($decrypt_status === 'decrypt_failed' || $decrypt_status === 'missing_key') {
                 $this->bootstrap->errors->add(array(
                   'key' => 'sm_key_json_decrypt_failed',
+                  'classes' => array('notice-error'),
+                  'capability' => is_network_admin() ? 'manage_network_options' : 'manage_options',
                   'title' => __('WP-Stateless: Stored Service Account Key Could Not Be Decrypted', $this->bootstrap->domain),
-                  'message' => __('Your encrypted Google Cloud service account key could not be decrypted because the WordPress security salts in wp-config.php changed or are missing. Your stored option was left intact; reconnect with Stateless Connect or paste a replacement Service Account JSON key in Settings.', $this->bootstrap->domain),
-                ), 'error');
+                  'message' => __('Your encrypted Google Cloud service account key could not be decrypted because the WordPress security salts in wp-config.php changed or are missing. Your stored option was left intact and existing media URLs will keep serving; reconnect with Stateless Connect or paste a replacement Service Account JSON key in Settings.', $this->bootstrap->domain),
+                  'dismiss' => false,
+                ), 'warning');
               }
             }
           }
@@ -307,8 +310,11 @@ namespace wpCloud\StatelessMedia {
         /**
          * JSON key file path
          */
-        /* Use constant value for JSON key file path, if set. */
-        if (defined('WP_STATELESS_MEDIA_KEY_FILE_PATH') || $google_app_key_file !== false) {
+        /* Use constant value for JSON key file path, if set. When WP_STATELESS_USE_ADC is active
+           without an explicit WP_STATELESS_MEDIA_KEY_FILE_PATH, let the Google SDK load
+           GOOGLE_APPLICATION_CREDENTIALS natively so external_account / WIF files work. */
+        $use_env_key_file = ($google_app_key_file !== false) && !Utility::use_adc();
+        if (defined('WP_STATELESS_MEDIA_KEY_FILE_PATH') || $use_env_key_file) {
           /* Maybe fix the path to p12 file. */
           $key_file_path = (defined('WP_STATELESS_MEDIA_KEY_FILE_PATH')) ? WP_STATELESS_MEDIA_KEY_FILE_PATH : $google_app_key_file;
 
@@ -536,7 +542,7 @@ namespace wpCloud\StatelessMedia {
           $settings = apply_filters('stateless::settings::save', $raw_settings);
           $root_dir_value = false;
           $clear_key_json = !empty($_POST['sm_clear_key_json']);
-          $allowed_keys = array_keys($this->settings);
+          $allowed_keys = array_keys(is_network_admin() ? ($this->settings + $this->network_only_settings) : $this->settings);
 
           foreach ( $settings as $name => $value ) {
             if ( !in_array($name, $allowed_keys, true) ) {
@@ -568,9 +574,18 @@ namespace wpCloud\StatelessMedia {
                * root_dir settings
                */
               if ( 'root_dir' == $name && is_array($value) ) {
-                $value = array_map('sanitize_text_field', wp_unslash($value));
+                $wildcards = is_array($this->wildcards) ? $this->wildcards : array();
+                $value = array_map(function ($segment) use ($wildcards) {
+                  if (!is_string($segment)) {
+                    return '';
+                  }
+                  if (array_key_exists($segment, $wildcards)) {
+                    return $segment;
+                  }
+                  return sanitize_text_field($segment);
+                }, wp_unslash($value));
                 //managed in WP-Stateless settings (via Bucket Folder control)
-                if ( in_array('%date_year/date_month%', $value)) {
+                if ( in_array('%date_year/date_month%', $value, true)) {
                   update_option( 'uploads_use_yearmonth_folders', '1'  );
                 } else {
                   update_option( 'uploads_use_yearmonth_folders', '0'  );
