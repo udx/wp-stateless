@@ -960,21 +960,55 @@ namespace wpCloud\StatelessMedia {
 
         check_admin_referer('stateless_encrypt_key_json');
 
-        $stored = $is_network ? get_site_option('sm_key_json', '') : get_option('sm_key_json', '');
+        global $wpdb;
+        $network_id = ($is_network && function_exists('get_current_network_id')) ? (int) get_current_network_id() : 1;
+
+        if ($is_network) {
+          wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
+          $stored = get_site_option('sm_key_json', '');
+        } else {
+          wp_cache_delete('sm_key_json', 'options');
+          wp_cache_delete('alloptions', 'options');
+          $stored = get_option('sm_key_json', '');
+        }
+
         $encrypted_ok = false;
 
         if (is_string($stored) && $stored !== '' && !Key_Crypto::is_encrypted($stored) && Key_Crypto::can_encrypt()) {
           $encrypted = Key_Crypto::encrypt($stored);
           if (Key_Crypto::is_encrypted($encrypted)) {
             if ($is_network) {
-              update_site_option('sm_key_json', $encrypted);
+              $updated = $wpdb->query($wpdb->prepare(
+                "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s AND meta_value = %s",
+                $encrypted,
+                $network_id,
+                'sm_key_json',
+                $stored
+              ));
+              if ((int) $updated > 0) {
+                wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
+                $encrypted_ok = true;
+              }
             } else {
-              update_option('sm_key_json', $encrypted);
+              $updated = $wpdb->query($wpdb->prepare(
+                "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
+                $encrypted,
+                'sm_key_json',
+                $stored
+              ));
+              if ((int) $updated > 0) {
+                wp_cache_delete('sm_key_json', 'options');
+                wp_cache_delete('alloptions', 'options');
+                wp_cache_delete('notoptions', 'options');
+                $encrypted_ok = true;
+              }
             }
-            delete_option('dismissed_notice_encrypt-key-json');
-            $this->bootstrap->flush_transients();
-            $this->refresh();
-            $encrypted_ok = true;
+
+            if ($encrypted_ok) {
+              delete_option('dismissed_notice_encrypt-key-json');
+              $this->bootstrap->flush_transients();
+              $this->refresh();
+            }
           }
         }
 
