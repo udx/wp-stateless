@@ -470,9 +470,9 @@ namespace wpCloud\StatelessMedia {
           } catch (\Throwable $e) {
             $this->errors->add(array(
               'key'        => 'sm_storage_client_init_failed',
-              'capability' => is_network_admin() ? 'manage_network_options' : 'manage_options',
+              'capability' => is_multisite() ? 'manage_network_options' : 'manage_options',
               'title'      => __('WP-Stateless: Google Cloud Storage Client Error', $this->domain),
-              'message'    => esc_html($e->getMessage()),
+              'message'    => __('Could not initialize the Google Cloud Storage client. Please verify your WP-Stateless credentials configuration.', $this->domain),
             ), 'warning', false);
             return null;
           }
