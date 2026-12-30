@@ -924,10 +924,20 @@ namespace wpCloud\StatelessMedia {
         if ($this->get('sm.key_json_status') !== 'plaintext') {
           return;
         }
-        if (!empty($this->get('sm.readonly.key_json')) || !Key_Crypto::can_encrypt()) {
+        if (!empty($this->get('sm.readonly.key_json'))) {
           return;
         }
         if (!json_decode((string) $this->get('sm.key_json'))) {
+          return;
+        }
+
+        if (!Key_Crypto::can_encrypt()) {
+          $this->bootstrap->errors->add(array(
+            'title' => __('WP-Stateless: Encryption Key Material Needed in wp-config.php', $this->bootstrap->domain),
+            'message' => __('Your Google Cloud Service Account key is currently stored in plaintext in the WordPress database because wp-config.php does not define usable WordPress security keys (LOGGED_IN_KEY / AUTH_KEY) or WP_STATELESS_ENCRYPTION_KEY, or PHP lacks libsodium/OpenSSL AES-256-GCM. Define unique security keys in wp-config.php to enable at-rest encryption.', $this->bootstrap->domain),
+            'key' => 'encrypt-key-json-missing-salts',
+            'capability' => $required_cap,
+          ), 'notice');
           return;
         }
 
