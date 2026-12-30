@@ -76,7 +76,20 @@ namespace wpCloud\StatelessMedia {
         }
 
         /* Initialize our client */
-        $this->client = new \Google\Client();
+        $client_config = array();
+        $adc_key_path = (empty($this->key_json) && Utility::use_adc() && function_exists('ud_get_stateless_media'))
+          ? ud_get_stateless_media()->get('sm.adc_key_file_path')
+          : '';
+        if (!empty($adc_key_path) && is_readable($adc_key_path) && class_exists('\Google\Auth\CredentialsLoader')) {
+          $adc_json = json_decode((string) file_get_contents($adc_key_path), true);
+          if (is_array($adc_json)) {
+            $client_config['credentials'] = \Google\Auth\CredentialsLoader::makeCredentials(
+              array('https://www.googleapis.com/auth/devstorage.full_control'),
+              $adc_json
+            );
+          }
+        }
+        $this->client = new \Google\Client($client_config);
 
         // We're supporting Google SDK 1.X version since
         // The plugins which also are using Google SDK may have its old version
@@ -102,10 +115,7 @@ namespace wpCloud\StatelessMedia {
           // May be delete warning transient if it was set
           $this->_deleteWarning();
           if (empty($this->key_json) && Utility::use_adc()) {
-            $adc_key_path = function_exists('ud_get_stateless_media') ? ud_get_stateless_media()->get('sm.adc_key_file_path') : '';
-            if (!empty($adc_key_path) && is_readable($adc_key_path)) {
-              $this->client->setAuthConfig($adc_key_path);
-            } else {
+            if (empty($client_config['credentials'])) {
               $this->client->useApplicationDefaultCredentials();
             }
           } else {
