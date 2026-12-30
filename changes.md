@@ -1,3 +1,6 @@
+#### 4.5.5 - 2026-12-30
+* FIX - catch `StorageClient` initialization exceptions on malformed ADC credential files, display a generic Multisite-scoped admin warning without exposing internal paths, and guard null `$gs_client` references in Stateless mode uploads and non-media sync.
+
 #### 4.5.4 - 2026-12-30
 * SECURITY - encrypt stored Google Cloud Service Account JSON keys (`sm_key_json`) at rest using `wp-config.php` keys (`WP_STATELESS_ENCRYPTION_KEY`, `LOGGED_IN_KEY`/`LOGGED_IN_SALT`, or `AUTH_KEY`/`SECURE_AUTH_KEY`) with HKDF-SHA256 and authenticated encryption (libsodium / AES-256-GCM), add an explicit one-click admin notice to encrypt existing plaintext keys on upgraded sites, and stop rendering private keys in settings HTML or localized script data.
 * SECURITY - guard admin notice nonce localization behind `manage_options`, enforce capability and key/action allowlist checks across inline AJAX, status AJAX, and settings save handlers, validate GCS bucket names in the REST settings endpoint, and escape all rendered settings attributes.
