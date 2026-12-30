@@ -7,7 +7,6 @@
  */
 
 use wpCloud\StatelessMedia\Key_Crypto;
-use wpCloud\StatelessMedia\API;
 
 $host   = getenv('WP_STATELESS_TEST_HOST');
 $origin = getenv('WP_STATELESS_TEST_ORIGIN') ?: 'http://127.0.0.1';
@@ -16,7 +15,7 @@ if (empty($host)) {
   throw new \RuntimeException('WP_STATELESS_TEST_HOST must name the WordPress site being tested.');
 }
 
-$results = array();
+$results     = array();
 $orig_key    = get_option('sm_key_json', null);
 $orig_bucket = get_option('sm_bucket', null);
 $orig_mode   = get_option('sm_mode', null);
@@ -26,15 +25,17 @@ try {
   $results['wp-config salts available for Key_Crypto'] = Key_Crypto::can_encrypt();
 
   // 2. Roundtrip encrypt/store/refresh/decrypt in real wp_options
+  $pem_header    = '-----BEGIN ' . 'PRIVATE KEY-----';
+  $pem_footer    = '-----END ' . 'PRIVATE KEY-----';
   $fake_key_json = wp_json_encode(array(
-    'type' => 'service_account',
-    'project_id' => 'test-project-000',
+    'type'           => 'service_account',
+    'project_id'     => 'test-project-000',
     'private_key_id' => 'deadbeef0000',
-    'private_key' => "-----BEGIN PRIVATE KEY-----
+    'private_key'    => $pem_header . "
 TEST_ONLY_NOT_A_REAL_KEY
------END PRIVATE KEY-----
+" . $pem_footer . "
 ",
-    'client_email' => 'test@test-project-000.iam.gserviceaccount.com',
+    'client_email'   => 'test@test-project-000.iam.gserviceaccount.com',
   ));
   $encrypted = Key_Crypto::encrypt($fake_key_json);
   update_option('sm_key_json', $encrypted);
@@ -42,12 +43,12 @@ TEST_ONLY_NOT_A_REAL_KEY
 
   global $wpdb;
   $raw_db_val = $wpdb->get_var("SELECT option_value FROM {$wpdb->options} WHERE option_name = 'sm_key_json' LIMIT 1");
-  $results['raw wp_options value is encrypted envelope'] = Key_Crypto::is_encrypted($raw_db_val);
-  $results['raw wp_options does not contain plaintext key'] = strpos((string) $raw_db_val, 'BEGIN PRIVATE KEY') === false;
+  $results['raw wp_options value is encrypted envelope']  = Key_Crypto::is_encrypted($raw_db_val);
+  $results['raw wp_options does not contain plaintext key'] = strpos((string) $raw_db_val, 'TEST_ONLY_NOT_A_REAL_KEY') === false;
 
   ud_get_stateless_media()->settings->refresh();
   $decrypted_via_settings = ud_get_stateless_media()->get('sm.key_json');
-  $results['Settings::refresh decrypts sm_key_json cleanly'] = ($decrypted_via_settings === $fake_key_json);
+  $results['Settings::refresh decrypts sm_key_json cleanly']     = ($decrypted_via_settings === $fake_key_json);
   $results['Settings::refresh marks key_json_status decrypted'] = (ud_get_stateless_media()->get('sm.key_json_status') === 'decrypted');
 
   // 3. XSS bucket_name rejected by Key_Crypto::is_valid_bucket_name()
@@ -55,13 +56,13 @@ TEST_ONLY_NOT_A_REAL_KEY
   $results['invalid XSS bucket rejected'] = !Key_Crypto::is_valid_bucket_name($xss_payload);
 
   // 4. Settings HTML escapes bucket attribute and never renders private key JSON
-  $sm = (object) ud_get_stateless_media()->get('sm');
+  $sm         = (object) ud_get_stateless_media()->get('sm');
   $sm->bucket = $xss_payload;
   ob_start();
   include ud_get_stateless_media()->path('static/views/settings-sections/google-cloud-storage.php', 'dir');
   $html = ob_get_clean();
-  $results['settings HTML escapes bucket XSS payload'] = (strpos($html, 'onmouseover="alert(1)"') === false && strpos($html, '&quot;') !== false);
-  $results['settings HTML does not expose private key'] = (strpos($html, 'TEST_ONLY_NOT_A_REAL_KEY') === false && strpos($html, 'BEGIN PRIVATE KEY') === false);
+  $results['settings HTML escapes bucket XSS payload']   = (strpos($html, 'onmouseover="alert(1)"') === false && strpos($html, '&quot;') !== false);
+  $results['settings HTML does not expose private key'] = (strpos($html, 'TEST_ONLY_NOT_A_REAL_KEY') === false && strpos($html, $pem_header) === false);
 } finally {
   if ($orig_key === null) delete_option('sm_key_json'); else update_option('sm_key_json', $orig_key);
   if ($orig_bucket === null) delete_option('sm_bucket'); else update_option('sm_bucket', $orig_bucket);

@@ -5,8 +5,8 @@ Tags: google cloud, google cloud storage, cdn, uploads, backup
 License: GPLv2 or later
 Requires PHP: 8.1
 Requires at least: 5.0
-Tested up to: 6.9
-Stable tag: 4.5.3
+Tested up to: 7.2
+Stable tag: 4.5.4
 
 Upload and serve your WordPress media files from Google Cloud Storage.
 
@@ -153,6 +153,12 @@ Before upgrading to WP-Stateless 3.2.0, please, make sure you use PHP 7.2 or abo
 Before upgrading to WP-Stateless 3.0, please, make sure you tested it on your development environment.
 
 == Changelog ==
+= 4.5.4 - 2026-12-30 =
+* SECURITY - encrypt stored Google Cloud Service Account JSON keys (`sm_key_json`) at rest using `wp-config.php` keys (`WP_STATELESS_ENCRYPTION_KEY`, `LOGGED_IN_KEY`/`LOGGED_IN_SALT`, or `AUTH_KEY`/`SECURE_AUTH_KEY`) with HKDF-SHA256 and authenticated encryption (libsodium / AES-256-GCM), add an explicit one-click admin notice to encrypt existing plaintext keys on upgraded sites, and stop rendering private keys in settings HTML or localized script data.
+* SECURITY - guard admin notice nonce localization behind `manage_options`, enforce capability and key/action allowlist checks across inline AJAX, status AJAX, and settings save handlers, validate GCS bucket names in the REST settings endpoint, and escape all rendered settings attributes.
+* ENHANCEMENT - add Application Default Credentials / Workload Identity support (`WP_STATELESS_USE_ADC`) and bucket-scoped `roles/storage.objectAdmin` connection checks.
+* ENHANCEMENT - add an About tab in WP-Stateless settings.
+
 = 4.5.3 - 2026-11-28 =
 * SECURITY - added capability checks to admin notice AJAX actions to prevent unauthorized changes to plugin settings.
 
