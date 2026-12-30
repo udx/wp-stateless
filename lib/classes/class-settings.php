@@ -975,33 +975,39 @@ namespace wpCloud\StatelessMedia {
         $encrypted_ok = false;
 
         if (is_string($stored) && $stored !== '' && !Key_Crypto::is_encrypted($stored) && Key_Crypto::can_encrypt()) {
-          $encrypted = Key_Crypto::encrypt($stored);
+          $encrypted   = Key_Crypto::encrypt($stored);
+          $stored_hash = hash('sha256', $stored);
           if (Key_Crypto::is_encrypted($encrypted)) {
-            if ($is_network) {
-              $updated = $wpdb->query($wpdb->prepare(
-                "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s AND meta_value = %s",
-                $encrypted,
-                $network_id,
-                'sm_key_json',
-                $stored
-              ));
-              if ((int) $updated > 0) {
-                wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
-                $encrypted_ok = true;
+            $prev_suppress = $wpdb->suppress_errors(true);
+            try {
+              if ($is_network) {
+                $updated = $wpdb->query($wpdb->prepare(
+                  "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s AND SHA2(meta_value, 256) = %s",
+                  $encrypted,
+                  $network_id,
+                  'sm_key_json',
+                  $stored_hash
+                ));
+                if ((int) $updated > 0) {
+                  wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
+                  $encrypted_ok = true;
+                }
+              } else {
+                $updated = $wpdb->query($wpdb->prepare(
+                  "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND SHA2(option_value, 256) = %s",
+                  $encrypted,
+                  'sm_key_json',
+                  $stored_hash
+                ));
+                if ((int) $updated > 0) {
+                  wp_cache_delete('sm_key_json', 'options');
+                  wp_cache_delete('alloptions', 'options');
+                  wp_cache_delete('notoptions', 'options');
+                  $encrypted_ok = true;
+                }
               }
-            } else {
-              $updated = $wpdb->query($wpdb->prepare(
-                "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
-                $encrypted,
-                'sm_key_json',
-                $stored
-              ));
-              if ((int) $updated > 0) {
-                wp_cache_delete('sm_key_json', 'options');
-                wp_cache_delete('alloptions', 'options');
-                wp_cache_delete('notoptions', 'options');
-                $encrypted_ok = true;
-              }
+            } finally {
+              $wpdb->suppress_errors($prev_suppress);
             }
 
             if ($encrypted_ok) {
