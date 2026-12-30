@@ -55,9 +55,8 @@ TEST_ONLY_NOT_A_REAL_KEY
   $results['invalid XSS bucket rejected'] = !Key_Crypto::is_valid_bucket_name($xss_payload);
 
   // 4. Settings HTML escapes bucket attribute and never renders private key JSON
-  update_option('sm_bucket', $xss_payload);
-  ud_get_stateless_media()->settings->refresh();
   $sm = (object) ud_get_stateless_media()->get('sm');
+  $sm->bucket = $xss_payload;
   ob_start();
   include ud_get_stateless_media()->path('static/views/settings-sections/google-cloud-storage.php', 'dir');
   $html = ob_get_clean();

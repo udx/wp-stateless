@@ -46,9 +46,23 @@
       <?php elseif ($key_readonly) : ?>
         <p class="description"><strong><?php _e('Service account key is configured via constant or environment variable and is not displayed here.', ud_get_stateless_media()->domain); ?></strong></p>
       <?php elseif ($key_status === 'decrypt_failed' || $key_status === 'missing_key') : ?>
-        <p class="description" style="color:#b32d2e;"><strong><?php _e('An encrypted service account key is stored, but could not be decrypted (wp-config.php salts changed or are missing). Paste a replacement JSON key below or reconnect with Stateless Connect.', ud_get_stateless_media()->domain); ?></strong></p>
-      <?php elseif ($has_stored_key) : ?>
-        <p class="description"><strong><?php echo esc_html($key_status === 'decrypted' ? __('A service account key is configured and encrypted at rest. For security, the private key is not displayed here. Leave blank to keep the current key, or paste a new JSON key below to replace it.', ud_get_stateless_media()->domain) : __('A service account key is configured. Leave blank to keep the current key, or paste a new JSON key below to replace it.', ud_get_stateless_media()->domain)); ?></strong></p>
+        <p class="description" style="color:#b32d2e;"><strong><?php _e('An encrypted service account key is stored, but could not be decrypted because the wp-config.php security keys changed or are missing. Paste a replacement JSON key below or reconnect with Stateless Connect.', ud_get_stateless_media()->domain); ?></strong></p>
+      <?php elseif ($has_stored_key && $key_status === 'decrypted') : ?>
+        <p class="description">
+          <strong><?php printf(esc_html__('Encrypted at rest using %s from wp-config.php.', ud_get_stateless_media()->domain), '<code>' . esc_html(wpCloud\StatelessMedia\Key_Crypto::get_key_source_label()) . '</code>'); ?></strong>
+          <?php _e('For security, the private key is not displayed here. Leave blank to keep the current key, or paste a new JSON key below to replace it. If your wp-config.php security keys ever change, simply reconnect with Google or re-paste your key.', ud_get_stateless_media()->domain); ?>
+        </p>
+      <?php elseif ($has_stored_key && $key_status === 'plaintext') : ?>
+        <p class="description">
+          <strong><?php _e('A service account key is stored in plaintext in the database.', ud_get_stateless_media()->domain); ?></strong>
+          <?php if (wpCloud\StatelessMedia\Key_Crypto::can_encrypt()) : ?>
+            <?php printf(esc_html__('You can encrypt it at rest using %s from wp-config.php (or define WP_STATELESS_ENCRYPTION_KEY in wp-config.php).', ud_get_stateless_media()->domain), '<code>' . esc_html(wpCloud\StatelessMedia\Key_Crypto::get_key_source_label()) . '</code>'); ?>
+            <br>
+            <a class="button button-secondary" style="margin-top:6px;" href="<?php echo esc_url(ud_get_stateless_media()->settings->get_encrypt_key_action_url(is_network_admin())); ?>"><?php _e('Encrypt GCP Key Now', ud_get_stateless_media()->domain); ?></a>
+          <?php else : ?>
+            <?php _e('Leave blank to keep the current key, or paste a new JSON key below to replace it.', ud_get_stateless_media()->domain); ?>
+          <?php endif; ?>
+        </p>
       <?php endif; ?>
 
       <p>

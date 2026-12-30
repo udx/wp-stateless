@@ -3,8 +3,13 @@
 /**
  * At-rest encryption for stored Service Account JSON keys and bucket name validation.
  *
- * Derives a 256-bit key exclusively from wp-config.php constants (WP_STATELESS_ENCRYPTION_KEY
- * or WordPress salt constants) so database dumps alone cannot decrypt sm_key_json.
+ * Derives a 256-bit key via HKDF-SHA256 strictly from wp-config.php constants:
+ *   1. WP_STATELESS_ENCRYPTION_KEY (dedicated constant, immune to host salt shuffles)
+ *   2. LOGGED_IN_KEY / LOGGED_IN_SALT (stable across AUTH_KEY-only logout rotations)
+ *   3. AUTH_KEY / SECURE_AUTH_KEY / AUTH_SALT / SECURE_AUTH_SALT (last-resort fallback)
+ *
+ * Intentionally never calls wp_salt() so a database dump alone can never contain both
+ * the ciphertext and a wp_options.secret_key fallback.
  *
  * @since 4.5.4
  */
@@ -20,14 +25,6 @@ namespace wpCloud\StatelessMedia {
       const KEY_CONTEXT    = 'wp-stateless-key-json-v1';
 
       /**
-       * WordPress default placeholder salt strings that must never be treated as real entropy.
-       */
-      private static $placeholder_salts = array(
-        'put your unique phrase here',
-        '',
-      );
-
-      /**
        * Check whether a stored option value uses the WP-Stateless encrypted envelope.
        *
        * @param mixed $value
@@ -41,47 +38,118 @@ namespace wpCloud\StatelessMedia {
       }
 
       /**
-       * Derive a 32-byte binary encryption key strictly from wp-config.php constants.
+       * Validate that a wp-config.php key/salt constant has usable entropy and is not a
+       * default English or localized placeholder string.
        *
-       * Intentionally avoids wp_salt() because wp_salt() falls back to a secret_key row
-       * stored in wp_options when constants are absent, which would place the decryption key
-       * inside the same SQL dump being protected.
-       *
-       * @return string|null 32-byte raw key, or null when no wp-config.php key material exists.
+       * @param mixed $val
+       * @return bool
        */
-      public static function get_encryption_key() {
-        if (defined('WP_STATELESS_ENCRYPTION_KEY') && is_string(WP_STATELESS_ENCRYPTION_KEY)) {
-          $dedicated = trim(WP_STATELESS_ENCRYPTION_KEY);
-          if ($dedicated !== '') {
-            return hash('sha256', $dedicated . '|' . self::KEY_CONTEXT, true);
-          }
+      private static function is_usable_secret($val) {
+        if (!is_string($val)) {
+          return false;
         }
-
-        $parts = array();
-        foreach (array('AUTH_KEY', 'SECURE_AUTH_KEY', 'AUTH_SALT', 'SECURE_AUTH_SALT') as $const) {
-          if (!defined($const)) {
-            continue;
-          }
-          $val = constant($const);
-          if (!is_string($val)) {
-            continue;
-          }
-          $trimmed = trim($val);
-          if ($trimmed === '' || in_array(strtolower($trimmed), self::$placeholder_salts, true)) {
-            continue;
-          }
-          $parts[] = $const . ':' . $val;
+        $trimmed = trim($val);
+        if (strlen($trimmed) < 16) {
+          return false;
         }
-
-        if (empty($parts)) {
-          return null;
+        $lower = strtolower($trimmed);
+        if ($lower === 'put your unique phrase here') {
+          return false;
         }
-
-        return hash('sha256', implode('|', $parts) . '|' . self::KEY_CONTEXT, true);
+        if (function_exists('__') && strtolower(trim((string) __('put your unique phrase here'))) === $lower) {
+          return false;
+        }
+        if (count(array_unique(str_split($trimmed))) < 8) {
+          return false;
+        }
+        return true;
       }
 
       /**
-       * Whether this environment has both key material in wp-config.php and a supported cipher.
+       * Resolve the active key source metadata from wp-config.php constants.
+       *
+       * @return array{material:string,source:string,label:string}|null
+       */
+      private static function resolve_key_source() {
+        if (defined('WP_STATELESS_ENCRYPTION_KEY') && self::is_usable_secret(WP_STATELESS_ENCRYPTION_KEY)) {
+          return array(
+            'material' => 'WP_STATELESS_ENCRYPTION_KEY:' . trim(WP_STATELESS_ENCRYPTION_KEY),
+            'source'   => 'dedicated',
+            'label'    => 'WP_STATELESS_ENCRYPTION_KEY',
+          );
+        }
+
+        $logged_in_parts = array();
+        foreach (array('LOGGED_IN_KEY', 'LOGGED_IN_SALT') as $const) {
+          if (defined($const) && self::is_usable_secret(constant($const))) {
+            $logged_in_parts[] = $const . ':' . constant($const);
+          }
+        }
+        if (!empty($logged_in_parts)) {
+          return array(
+            'material' => implode('|', $logged_in_parts),
+            'source'   => 'logged_in_salts',
+            'label'    => 'LOGGED_IN_KEY / LOGGED_IN_SALT',
+          );
+        }
+
+        $auth_parts = array();
+        foreach (array('AUTH_KEY', 'SECURE_AUTH_KEY', 'AUTH_SALT', 'SECURE_AUTH_SALT') as $const) {
+          if (defined($const) && self::is_usable_secret(constant($const))) {
+            $auth_parts[] = $const . ':' . constant($const);
+          }
+        }
+        if (!empty($auth_parts)) {
+          return array(
+            'material' => implode('|', $auth_parts),
+            'source'   => 'auth_salts',
+            'label'    => 'AUTH_KEY / SECURE_AUTH_KEY',
+          );
+        }
+
+        return null;
+      }
+
+      /**
+       * Derive a 32-byte domain-separated binary encryption key via HKDF-SHA256.
+       *
+       * @return string|null 32-byte raw key, or null when no usable wp-config.php key material exists.
+       */
+      public static function get_encryption_key() {
+        $resolved = self::resolve_key_source();
+        if ($resolved === null) {
+          return null;
+        }
+
+        if (function_exists('hash_hkdf')) {
+          return hash_hkdf('sha256', $resolved['material'], 32, self::KEY_CONTEXT);
+        }
+
+        return hash('sha256', $resolved['material'] . '|' . self::KEY_CONTEXT, true);
+      }
+
+      /**
+       * Human-readable label for the wp-config.php constant(s) currently protecting keys.
+       *
+       * @return string
+       */
+      public static function get_key_source_label() {
+        $resolved = self::resolve_key_source();
+        return $resolved !== null ? $resolved['label'] : '';
+      }
+
+      /**
+       * Whether a dedicated WP_STATELESS_ENCRYPTION_KEY constant is active.
+       *
+       * @return bool
+       */
+      public static function has_dedicated_key() {
+        $resolved = self::resolve_key_source();
+        return $resolved !== null && $resolved['source'] === 'dedicated';
+      }
+
+      /**
+       * Whether this environment has both usable wp-config.php key material and a supported AEAD cipher.
        *
        * @return bool
        */
@@ -102,7 +170,8 @@ namespace wpCloud\StatelessMedia {
        * Encrypt a plaintext service account JSON string for storage in wp_options.
        *
        * Idempotent: already-encrypted envelopes are returned unchanged.
-       * Graceful fallback: if wp-config.php has no salt constants or no cipher extension is
+       * Self-verifies roundtrip decryption before returning ciphertext.
+       * Graceful fallback: if wp-config.php has no usable salt constants or no AEAD cipher is
        * available, returns the plaintext unchanged so sites are not broken.
        *
        * @param string $plaintext
@@ -119,18 +188,25 @@ namespace wpCloud\StatelessMedia {
           return $plaintext;
         }
 
-        if (function_exists('sodium_crypto_secretbox')) {
-          $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-          $box   = sodium_crypto_secretbox($plaintext, $nonce, $key);
-          return self::PREFIX_SODIUM . base64_encode($nonce . $box);
-        }
+        $encoded = null;
 
-        if (function_exists('openssl_encrypt') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
+        if (function_exists('sodium_crypto_secretbox')) {
+          $nonce   = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+          $box     = sodium_crypto_secretbox($plaintext, $nonce, $key);
+          $encoded = self::PREFIX_SODIUM . base64_encode($nonce . $box);
+        } elseif (function_exists('openssl_encrypt') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
           $iv  = random_bytes(12);
           $tag = '';
           $box = openssl_encrypt($plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, '', 16);
           if ($box !== false && strlen($tag) === 16) {
-            return self::PREFIX_OPENSSL . base64_encode($iv . $tag . $box);
+            $encoded = self::PREFIX_OPENSSL . base64_encode($iv . $tag . $box);
+          }
+        }
+
+        if ($encoded !== null) {
+          $verify_status = null;
+          if (self::decrypt($encoded, $verify_status) === $plaintext && $verify_status === 'decrypted') {
+            return $encoded;
           }
         }
 
@@ -168,7 +244,7 @@ namespace wpCloud\StatelessMedia {
 
         if (strpos($stored, self::PREFIX_SODIUM) === 0 && function_exists('sodium_crypto_secretbox_open')) {
           $raw = base64_decode(substr($stored, strlen(self::PREFIX_SODIUM)), true);
-          if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+          if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
             $status = 'decrypt_failed';
             return '';
           }

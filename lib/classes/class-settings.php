@@ -96,6 +96,9 @@ namespace wpCloud\StatelessMedia {
 
         add_action('activated_plugin', array( $this, 'check_setup' ));
         add_action('admin_notices', array( $this, 'documentation_message' ), 1);
+        add_action('admin_notices', array( $this, 'plaintext_key_notice' ), 2);
+        add_action('network_admin_notices', array( $this, 'plaintext_key_notice' ), 2);
+        add_action('admin_post_stateless_encrypt_key_json', array( $this, 'handle_encrypt_key_json' ));
 
         // Setting sm variable
         $this->refresh();
@@ -844,6 +847,113 @@ namespace wpCloud\StatelessMedia {
           'message' => $message,
           'key' => self::SETUP_MESSAGE_KEY,
         ], 'message');
+      }
+
+      /**
+       * Build the nonce-protected URL for the one-click "Encrypt GCP Key Now" action.
+       *
+       * @param bool $is_network
+       * @return string
+       */
+      public function get_encrypt_key_action_url($is_network = false) {
+        $args = array(
+          'action'   => 'stateless_encrypt_key_json',
+          '_wpnonce' => wp_create_nonce('stateless_encrypt_key_json'),
+        );
+        if ($is_network) {
+          $args['network'] = '1';
+        }
+        return add_query_arg($args, admin_url('admin-post.php'));
+      }
+
+      /**
+       * Show an opt-in admin notice when an upgraded site still has a plaintext sm_key_json
+       * in wp_options, or a confirmation notice right after encrypting it.
+       */
+      public function plaintext_key_notice() {
+        $is_network = is_network_admin();
+        $required_cap = $is_network ? 'manage_network_options' : 'manage_options';
+        if (!current_user_can($required_cap)) {
+          return;
+        }
+
+        if (isset($_GET['sm_key_encrypted']) && $_GET['sm_key_encrypted'] === '1') {
+          $source_label = Key_Crypto::get_key_source_label();
+          echo '<div class="notice notice-success is-dismissible"><p><strong>' .
+            esc_html__('WP-Stateless:', $this->bootstrap->domain) . '</strong> ' .
+            sprintf(
+              esc_html__('Your Google Cloud Service Account key is now encrypted at rest in the database using %s from wp-config.php.', $this->bootstrap->domain),
+              '<code>' . esc_html($source_label) . '</code>'
+            ) .
+            '</p></div>';
+          return;
+        }
+
+        if ($this->get('sm.key_json_status') !== 'plaintext') {
+          return;
+        }
+        if (!empty($this->get('sm.readonly.key_json')) || !Key_Crypto::can_encrypt()) {
+          return;
+        }
+        if (!json_decode((string) $this->get('sm.key_json'))) {
+          return;
+        }
+
+        $source_label = Key_Crypto::get_key_source_label();
+        $message = sprintf(
+          __('Your Google Cloud Service Account key is currently stored in plaintext in the WordPress database. Click <strong>Encrypt GCP Key</strong> to encrypt it at rest using %1$s from <code>wp-config.php</code> so database backups and SQL dumps alone cannot expose your credentials. If those <code>wp-config.php</code> keys ever change (for example after a salt shuffle or migrating to a new server), you will simply need to reconnect with Google or re-paste your key.', $this->bootstrap->domain),
+          '<code>' . esc_html($source_label) . '</code>'
+        );
+
+        $this->bootstrap->errors->add(array(
+          'title' => __('WP-Stateless: Encrypt Your Google Cloud Key', $this->bootstrap->domain),
+          'message' => $message,
+          'key' => 'encrypt-key-json',
+          'capability' => $required_cap,
+          'button' => __('Encrypt GCP Key', $this->bootstrap->domain),
+          'button_link' => $this->get_encrypt_key_action_url($is_network),
+        ), 'notice');
+      }
+
+      /**
+       * One-click authorized handler to encrypt an existing plaintext sm_key_json in place.
+       */
+      public function handle_encrypt_key_json() {
+        $is_network = !empty($_REQUEST['network']) && is_multisite();
+        $required_cap = $is_network ? 'manage_network_options' : 'manage_options';
+
+        if (!current_user_can($required_cap)) {
+          wp_die(esc_html__('You are not allowed to do this action.', $this->bootstrap->domain), 403);
+        }
+
+        check_admin_referer('stateless_encrypt_key_json');
+
+        $stored = $is_network ? get_site_option('sm_key_json', '') : get_option('sm_key_json', '');
+        $encrypted_ok = false;
+
+        if (is_string($stored) && $stored !== '' && !Key_Crypto::is_encrypted($stored) && Key_Crypto::can_encrypt()) {
+          $encrypted = Key_Crypto::encrypt($stored);
+          if (Key_Crypto::is_encrypted($encrypted)) {
+            if ($is_network) {
+              update_site_option('sm_key_json', $encrypted);
+            } else {
+              update_option('sm_key_json', $encrypted);
+            }
+            delete_option('dismissed_notice_encrypt-key-json');
+            $this->bootstrap->flush_transients();
+            $this->refresh();
+            $encrypted_ok = true;
+          }
+        }
+
+        $redirect = $is_network
+          ? network_admin_url('settings.php?page=stateless-settings')
+          : admin_url('upload.php?page=stateless-settings');
+        if ($encrypted_ok) {
+          $redirect = add_query_arg('sm_key_encrypted', '1', $redirect);
+        }
+        wp_safe_redirect($redirect);
+        exit;
       }
     }
 

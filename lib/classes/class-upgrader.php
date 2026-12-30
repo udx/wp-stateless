@@ -120,16 +120,6 @@ namespace wpCloud\StatelessMedia {
           }
         }
 
-        if (Key_Crypto::can_encrypt()) {
-          $stored_key = get_option('sm_key_json', '');
-          if (is_string($stored_key) && $stored_key !== '' && !Key_Crypto::is_encrypted($stored_key)) {
-            $encrypted = Key_Crypto::encrypt($stored_key);
-            if ($encrypted !== $stored_key) {
-              update_option('sm_key_json', $encrypted);
-            }
-          }
-        }
-
         update_option('wp_sm_version', ud_get_stateless_media()->args['version']);
       }
 
@@ -189,16 +179,6 @@ namespace wpCloud\StatelessMedia {
 
             unset($modules['dynamic-image-support']);
             update_site_option('stateless-modules', $modules);
-          }
-        }
-
-        if (Key_Crypto::can_encrypt()) {
-          $stored_network_key = get_site_option('sm_key_json', '');
-          if (is_string($stored_network_key) && $stored_network_key !== '' && !Key_Crypto::is_encrypted($stored_network_key)) {
-            $encrypted = Key_Crypto::encrypt($stored_network_key);
-            if ($encrypted !== $stored_network_key) {
-              update_site_option('sm_key_json', $encrypted);
-            }
           }
         }
 
