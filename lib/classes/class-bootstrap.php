@@ -465,8 +465,19 @@ namespace wpCloud\StatelessMedia {
           } elseif ($adc_key_path = $this->settings->get('sm.adc_key_file_path')) {
             $config['keyFilePath'] = $adc_key_path;
           }
-          return new StorageClient($config);
+          try {
+            return new StorageClient($config);
+          } catch (\Throwable $e) {
+            $this->errors->add(array(
+              'key'        => 'sm_storage_client_init_failed',
+              'capability' => is_multisite() ? 'manage_network_options' : 'manage_options',
+              'title'      => __('WP-Stateless: Google Cloud Storage Client Error', $this->domain),
+              'message'    => __('Could not initialize the Google Cloud Storage client. Please verify your WP-Stateless credentials configuration.', $this->domain),
+            ), 'warning', false);
+            return null;
+          }
         }
+        return null;
       }
 
       /**

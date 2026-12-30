@@ -369,6 +369,11 @@ namespace wpCloud\StatelessMedia {
                 || ($sm_mode == 'stateless' && wp_doing_ajax()) ) {
                 global $gs_client;
 
+                if (empty($gs_client) || !is_object($gs_client)) {
+                  self::record_upload_error($attachment_id, $size, __('Google Cloud Storage client is not initialized.', ud_get_stateless_media()->domain));
+                  continue;
+                }
+
                 $media_args = wp_parse_args($media_args, array(
                   'use_root' => true,
                   'force' => false,
