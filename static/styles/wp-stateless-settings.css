@@ -272,33 +272,34 @@
   }
 }
 
-/* About tab (UDX) -- full-width split dashboard canvas, square corners, zero pills */
+/* About tab (UDX) -- borderless, backgroundless split directly on wp-admin canvas */
 .sm-about {
   width: 100%;
   max-width: 1680px;
-  margin: 20px 0 32px;
+  margin: 28px 0 36px;
   color: #19234C;
 }
 
 .sm-about-board {
   display: grid;
-  grid-template-columns: minmax(380px, 42fr) minmax(520px, 58fr);
-  background: #ffffff;
-  border: 1px solid #d5dbe7;
+  grid-template-columns: minmax(360px, 40fr) minmax(540px, 60fr);
+  gap: 56px;
+  align-items: start;
+  background: transparent;
+  border: 0;
   border-radius: 0;
 }
 
 .sm-about-rail {
-  padding: 36px 40px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 28px;
 }
 
 .sm-about-udx-link {
   display: inline-block;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   text-decoration: none;
 }
 
@@ -309,8 +310,8 @@
 }
 
 .sm-about-headline {
-  font-size: 26px;
-  line-height: 1.22;
+  font-size: 28px;
+  line-height: 1.2;
   letter-spacing: -0.5px;
   font-weight: 700;
   color: #19234C;
@@ -319,7 +320,7 @@
 
 .sm-about-lead {
   font-size: 14.5px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: #4a5368;
   margin: 0;
 }
@@ -327,12 +328,12 @@
 .sm-about-list {
   margin: 0;
   padding: 0;
-  border-top: 1px solid #e4e8f1;
+  border-top: 1px solid #dcdcde;
 }
 
 .sm-about-item {
   padding: 16px 0;
-  border-bottom: 1px solid #e4e8f1;
+  border-bottom: 1px solid #dcdcde;
 }
 
 .sm-about-item dt {
@@ -388,12 +389,11 @@
 }
 
 .sm-about-visual {
-  background: #f7f9fc;
-  border-left: 1px solid #d5dbe7;
-  padding: 32px 36px;
+  background: transparent;
+  border: 0;
+  padding: 4px 0 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 20px;
 }
 
@@ -412,9 +412,9 @@
 }
 
 .sm-about-visual-frame {
-  background: #ffffff;
-  border: 1px solid #d5dbe7;
-  padding: 12px;
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 .sm-about-svg {
@@ -426,9 +426,6 @@
 @media (max-width: 1120px) {
   .sm-about-board {
     grid-template-columns: 1fr;
-  }
-  .sm-about-visual {
-    border-left: 0;
-    border-top: 1px solid #d5dbe7;
+    gap: 36px;
   }
 }

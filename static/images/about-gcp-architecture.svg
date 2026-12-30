@@ -1,13 +1,10 @@
-<svg viewBox="0 0 860 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gcp-title gcp-desc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
+<svg viewBox="16 48 832 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gcp-title gcp-desc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
 <title id="gcp-title">WP-Stateless on Google Cloud: one isolated environment per Git branch</title>
 <desc id="gcp-desc">Each Git branch gets its own isolated WordPress environment with its own database on Google Cloud GKE: production at www.yoursite.com, staging, a feature branch preview, and a slot for any new branch that is spun up by pushing and torn down by deleting. All environments share one WP-Stateless Google Cloud Storage bucket, which is served through a global edge CDN with WAF. Workload Identity means no static keys.</desc>
 <defs>
 <marker id="a-ind" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L8,5 L1,9" fill="none" stroke="#303fe9" stroke-width="1.8"/></marker>
 <marker id="a-navy" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L8,5 L1,9" fill="none" stroke="#19234C" stroke-width="1.8"/></marker>
-<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0 H0 V20" fill="none" stroke="#e8ecf4" stroke-width="1"/></pattern>
 </defs>
-<rect id="bg" width="860" height="520" fill="#ffffff"/>
-<rect width="860" height="520" fill="url(#grid)"/>
 <text x="24" y="78" font-size="12" font-weight="700" fill="#5b6478" letter-spacing="1.5">GIT</text>
 <text x="636" y="78" font-size="12" font-weight="700" fill="#5b6478" letter-spacing="1.5">SHARED MEDIA + EDGE</text>
 <line x1="164" y1="130" x2="164" y2="290" stroke="#19234C" stroke-width="1.75"/>
@@ -24,7 +21,7 @@
 <line x1="164" y1="370" x2="200" y2="370" stroke="#19234C" stroke-width="1.75" stroke-dasharray="4 4"/>
 <rect x="201" y="363" width="14" height="14" rx="0" fill="#ffffff" stroke="#303fe9" stroke-width="1.75" stroke-dasharray="3 3"/>
 <text x="150" y="374" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12.5" font-weight="400" fill="#19234C">+ any branch</text>
-<rect x="250" y="56" width="356" height="408" rx="0" fill="#f4f6fb" stroke="#cfd6e6" stroke-width="1.5"/>
+<rect x="250" y="56" width="356" height="408" rx="0" fill="#e8ebf2" stroke="#c3cad9" stroke-width="1"/>
 <text x="268" y="78" font-size="12" font-weight="700" fill="#19234C">Google Cloud (GKE) - Isolated Environments</text>
 <rect x="268" y="96" width="320" height="68" rx="0" fill="#ffffff" stroke="#19234C" stroke-width="2"/>
 <rect x="282" y="114" width="10" height="10" rx="0" fill="#16a34a"/>
