@@ -980,31 +980,30 @@ namespace wpCloud\StatelessMedia {
           if (Key_Crypto::is_encrypted($encrypted)) {
             $prev_suppress = $wpdb->suppress_errors(true);
             try {
+              $is_sqlite = (defined('DB_ENGINE') && DB_ENGINE === 'sqlite') || (class_exists('WP_SQLite_DB') && $wpdb instanceof \WP_SQLite_DB);
               if ($is_network) {
-                $updated = $wpdb->query($wpdb->prepare(
-                  "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s AND SHA2(meta_value, 256) = %s",
-                  $encrypted,
-                  $network_id,
-                  'sm_key_json',
-                  $stored_hash
-                ));
-                if ($updated === false) {
-                  $updated = $this->transactional_cas_encrypt($wpdb, true, $network_id, $stored, $encrypted);
-                }
+                $updated = $is_sqlite
+                  ? $this->transactional_cas_encrypt($wpdb, true, $network_id, $stored, $encrypted)
+                  : $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s AND SHA2(meta_value, 256) = %s",
+                    $encrypted,
+                    $network_id,
+                    'sm_key_json',
+                    $stored_hash
+                  ));
                 if ((int) $updated > 0) {
                   wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
                   $encrypted_ok = true;
                 }
               } else {
-                $updated = $wpdb->query($wpdb->prepare(
-                  "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND SHA2(option_value, 256) = %s",
-                  $encrypted,
-                  'sm_key_json',
-                  $stored_hash
-                ));
-                if ($updated === false) {
-                  $updated = $this->transactional_cas_encrypt($wpdb, false, $network_id, $stored, $encrypted);
-                }
+                $updated = $is_sqlite
+                  ? $this->transactional_cas_encrypt($wpdb, false, $network_id, $stored, $encrypted)
+                  : $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND SHA2(option_value, 256) = %s",
+                    $encrypted,
+                    'sm_key_json',
+                    $stored_hash
+                  ));
                 if ((int) $updated > 0) {
                   wp_cache_delete('sm_key_json', 'options');
                   wp_cache_delete('alloptions', 'options');
@@ -1035,59 +1034,77 @@ namespace wpCloud\StatelessMedia {
       }
 
       /**
-       * Fallback atomic compare-and-swap for engines without SHA2() (e.g. WordPress SQLite).
-       * Compares the stored value in PHP inside a write transaction so plaintext never enters SQL.
+       * SQLite atomic compare-and-swap (SQLite lacks MySQL's SHA2()).
+       * Acquires an exclusive write lock (BEGIN IMMEDIATE) before reading candidate rows,
+       * verifies each row's value in PHP via hash_equals() so plaintext never enters SQL,
+       * and updates only matching primary-key IDs.
        *
        * @param \wpdb  $wpdb
        * @param bool   $is_network
        * @param int    $network_id
        * @param string $expected_plaintext
        * @param string $encrypted
-       * @return int Number of updated rows (0 or 1).
+       * @return int Number of updated rows.
        */
       private function transactional_cas_encrypt($wpdb, $is_network, $network_id, $expected_plaintext, $encrypted) {
-        $started = ($wpdb->query('BEGIN IMMEDIATE') !== false) || ($wpdb->query('START TRANSACTION') !== false);
-        if (!$started) {
+        if ($wpdb->query('BEGIN IMMEDIATE') === false) {
           return 0;
         }
         try {
+          $updated_total = 0;
           if ($is_network) {
-            $current = $wpdb->get_var($wpdb->prepare(
-              "SELECT meta_value FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key = %s LIMIT 1",
+            $rows = $wpdb->get_results($wpdb->prepare(
+              "SELECT meta_id, meta_value FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key = %s",
               $network_id,
               'sm_key_json'
             ));
-            if (!is_string($current) || !hash_equals($expected_plaintext, $current)) {
-              $wpdb->query('ROLLBACK');
-              return 0;
+            if (is_array($rows)) {
+              foreach ($rows as $row) {
+                if (isset($row->meta_id, $row->meta_value) && is_string($row->meta_value) && hash_equals($expected_plaintext, $row->meta_value)) {
+                  $res = $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE meta_id = %d",
+                    $encrypted,
+                    (int) $row->meta_id
+                  ));
+                  if ($res === false) {
+                    $wpdb->query('ROLLBACK');
+                    return 0;
+                  }
+                  $updated_total += (int) $res;
+                }
+              }
             }
-            $rows = $wpdb->query($wpdb->prepare(
-              "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s",
-              $encrypted,
-              $network_id,
-              'sm_key_json'
-            ));
           } else {
-            $current = $wpdb->get_var($wpdb->prepare(
-              "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+            $rows = $wpdb->get_results($wpdb->prepare(
+              "SELECT option_id, option_value FROM {$wpdb->options} WHERE option_name = %s",
               'sm_key_json'
             ));
-            if (!is_string($current) || !hash_equals($expected_plaintext, $current)) {
-              $wpdb->query('ROLLBACK');
-              return 0;
+            if (is_array($rows)) {
+              foreach ($rows as $row) {
+                if (isset($row->option_id, $row->option_value) && is_string($row->option_value) && hash_equals($expected_plaintext, $row->option_value)) {
+                  $res = $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->options} SET option_value = %s WHERE option_id = %d",
+                    $encrypted,
+                    (int) $row->option_id
+                  ));
+                  if ($res === false) {
+                    $wpdb->query('ROLLBACK');
+                    return 0;
+                  }
+                  $updated_total += (int) $res;
+                }
+              }
             }
-            $rows = $wpdb->query($wpdb->prepare(
-              "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s",
-              $encrypted,
-              'sm_key_json'
-            ));
           }
-          if ($rows === false) {
+          if ($updated_total === 0) {
             $wpdb->query('ROLLBACK');
             return 0;
           }
-          $wpdb->query('COMMIT');
-          return (int) $rows;
+          if ($wpdb->query('COMMIT') === false) {
+            $wpdb->query('ROLLBACK');
+            return 0;
+          }
+          return $updated_total;
         } catch (\Throwable $e) {
           $wpdb->query('ROLLBACK');
           return 0;
