@@ -288,10 +288,35 @@ namespace wpCloud\StatelessMedia {
        * @return bool
        */
       public static function is_valid_bucket_name($bucket) {
-        if (!is_string($bucket)) {
+        if (!is_string($bucket) || $bucket === '') {
           return false;
         }
-        return (bool) preg_match('/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/', $bucket);
+        $has_dot = strpos($bucket, '.') !== false;
+        $max_len = $has_dot ? 222 : 63;
+        $len     = strlen($bucket);
+        if ($len < 3 || $len > $max_len) {
+          return false;
+        }
+        if (!preg_match('/^[a-z0-9][a-z0-9._-]*[a-z0-9]$/', $bucket)) {
+          return false;
+        }
+        if (strpos($bucket, '..') !== false) {
+          return false;
+        }
+        if ($has_dot) {
+          foreach (explode('.', $bucket) as $label) {
+            if ($label === '' || strlen($label) > 63) {
+              return false;
+            }
+          }
+        }
+        if (filter_var($bucket, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+          return false;
+        }
+        if (strpos($bucket, 'goog') === 0 || strpos($bucket, 'google') !== false || strpos($bucket, 'g00gle') !== false) {
+          return false;
+        }
+        return true;
       }
     }
   }

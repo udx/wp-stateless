@@ -82,12 +82,13 @@ namespace wpCloud\StatelessMedia {
           : '';
         if (!empty($adc_key_path) && is_readable($adc_key_path) && class_exists('\Google\Auth\CredentialsLoader')) {
           $adc_json = json_decode((string) file_get_contents($adc_key_path), true);
-          if (is_array($adc_json)) {
-            $client_config['credentials'] = \Google\Auth\CredentialsLoader::makeCredentials(
-              array('https://www.googleapis.com/auth/devstorage.full_control'),
-              $adc_json
-            );
+          if (!is_array($adc_json)) {
+            throw new \InvalidArgumentException(__('The Application Default Credentials file must contain a valid JSON object.', ud_get_stateless_media()->domain));
           }
+          $client_config['credentials'] = \Google\Auth\CredentialsLoader::makeCredentials(
+            array('https://www.googleapis.com/auth/devstorage.full_control'),
+            $adc_json
+          );
         }
         $this->client = new \Google\Client($client_config);
 

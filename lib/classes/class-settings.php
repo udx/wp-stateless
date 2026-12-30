@@ -581,7 +581,10 @@ namespace wpCloud\StatelessMedia {
                * root_dir settings
                */
               if ( 'root_dir' == $name && is_array($value) ) {
-                $wildcards = is_array($this->wildcards) ? $this->wildcards : array();
+                $wildcards = apply_filters('wp_stateless_root_dir_wildcard', is_array($this->wildcards) ? $this->wildcards : array());
+                if (!is_array($wildcards)) {
+                  $wildcards = array();
+                }
                 $value = array_map(function ($segment) use ($wildcards) {
                   if (!is_string($segment)) {
                     return '';
