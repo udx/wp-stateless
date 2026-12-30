@@ -34,10 +34,6 @@ if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI_Command')) {
       ini_set('log_errors', 0);
       ini_set('html_errors', 0);
 
-      if (!class_exists('SM_CLI_Process')) {
-        require_once(dirname(__FILE__) . '/class-sm-cli-process.php');
-      }
-
       if (!class_exists('SM_CLI')) {
         require_once(dirname(__FILE__) . '/class-sm-cli.php');
       }

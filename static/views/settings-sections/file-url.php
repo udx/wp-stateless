@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+  exit;
+}
+?>
 <tr>
   <th scope="row"><?php _e('File URL', ud_get_stateless_media()->domain); ?></th>
 

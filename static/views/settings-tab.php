@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+  exit;
+}
+?>
 
 
 <form method="post" action="">

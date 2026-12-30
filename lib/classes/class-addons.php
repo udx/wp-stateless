@@ -154,7 +154,8 @@ namespace wpCloud\StatelessMedia {
      */
     public function tab_content() {
       // Prepare filters
-      $current_filter = isset($_GET['filter']) && !empty($_GET['filter']) ? $_GET['filter'] : 'all';
+      $raw_filter = isset($_GET['filter']) ? sanitize_key(wp_unslash($_GET['filter'])) : 'all';
+      $current_filter = in_array($raw_filter, ['all', 'recommended', 'active', 'inactive'], true) ? $raw_filter : 'all';
 
       $url = ud_get_stateless_media()->get_settings_page_url('?page=stateless-settings') . '&tab=stless_addons_tab&filter=%s';
 

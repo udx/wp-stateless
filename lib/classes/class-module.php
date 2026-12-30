@@ -114,8 +114,31 @@ namespace wpCloud\StatelessMedia {
      * Enable or disable modules from Compatibility tab.
      */
     public function save_modules() {
-      if (isset($_POST['action']) && $_POST['action'] == 'stateless_modules' && wp_verify_nonce($_POST['_smnonce'], 'wp-stateless-modules')) {
-        $modules = !empty($_POST['stateless-modules']) ? $_POST['stateless-modules'] : array();
+      if (isset($_POST['action']) && $_POST['action'] == 'stateless_modules' && isset($_POST['_smnonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_smnonce'])), 'wp-stateless-modules')) {
+        $required_cap = is_network_admin() ? 'manage_network_options' : 'manage_options';
+        if (!current_user_can($required_cap)) {
+          return;
+        }
+
+        $raw_modules = !empty($_POST['stateless-modules']) && is_array($_POST['stateless-modules'])
+          ? wp_unslash($_POST['stateless-modules'])
+          : array();
+        $allowed_ids    = array_keys(self::$modules);
+        $allowed_values = array('', 'true', 'false', 'inactive');
+        $modules        = array();
+
+        foreach ($raw_modules as $id => $val) {
+          $key = sanitize_key((string) $id);
+          if (!empty($allowed_ids) && !in_array($key, $allowed_ids, true)) {
+            continue;
+          }
+          $clean_val = is_string($val) ? sanitize_text_field($val) : '';
+          if (!in_array($clean_val, $allowed_values, true)) {
+            continue;
+          }
+          $modules[$key] = $clean_val;
+        }
+
         $modules = apply_filters('stateless::modules::save', $modules);
 
         if (is_network_admin()) {
@@ -123,7 +146,13 @@ namespace wpCloud\StatelessMedia {
         } else {
           update_option('stateless-modules', $modules, true);
         }
-        wp_redirect($_POST['_wp_http_referer']);
+
+        $fallback = is_network_admin()
+          ? network_admin_url('settings.php?page=stateless-settings&tab=stless_compatibility_tab')
+          : admin_url('upload.php?page=stateless-settings&tab=stless_compatibility_tab');
+        $referer = wp_get_referer();
+        wp_safe_redirect($referer ? $referer : $fallback);
+        exit;
       }
     }
 

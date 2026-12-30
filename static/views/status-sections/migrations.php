@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+  exit;
+}
+?>
 
 <div class="metabox-holder migrations-wrap">
   <div class="postbox">

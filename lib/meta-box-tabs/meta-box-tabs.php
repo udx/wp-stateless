@@ -69,24 +69,6 @@ if ( ! class_exists( 'MB_Tabs' ) ) {
 			if ( empty( $obj->meta_box['tabs'] ) ) {
 				return;
 			}
-
-			$tabs = (array) $obj->meta_box['tabs'];
-			foreach ( $tabs as $tab_data ) {
-				if ( is_string( $tab_data ) ) {
-					$tab_data = [ 'label' => $tab_data ];
-				}
-				$tab_data = wp_parse_args( $tab_data, [
-					'icon'  => '',
-					'label' => '',
-				] );
-				$strpos   = [ 'fa', 'fas', 'fa-solid', 'fab', 'fa-brand', 'far', 'fa-regular' ];
-				foreach ( $strpos as $value ) {
-					if ( strpos( $tab_data['icon'], $value ) !== false ) {
-						wp_enqueue_style( 'font-awesome', 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.1/css/all.min.css', [], ' 6.2.1' );
-						return;
-					}
-				}
-			}
 		}
 
 		/**
