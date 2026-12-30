@@ -8,8 +8,8 @@
 $domain      = ud_get_stateless_media()->domain;
 $udx_logo    = ud_get_stateless_media()->path('static/images/udx-dark.svg', 'url');
 $arch_svg    = ud_get_stateless_media()->path('static/images/about-gcp-architecture.svg', 'url');
-$contact_url = 'https://udx.io/contact/?utm_source=wp-stateless&utm_medium=plugin&utm_campaign=about-tab';
-$udx_url     = 'https://udx.io/?utm_source=wp-stateless&utm_medium=plugin&utm_campaign=about-tab';
+$contact_url = 'https://udx.io/contact/?utm_source=wp-stateless&utm_medium=plugin&utm_campaign=about-tab&utm_content=cta';
+$udx_url     = 'https://udx.io/?utm_source=wp-stateless&utm_medium=plugin&utm_campaign=about-tab&utm_content=byline';
 $docs_url    = ud_get_stateless_media()->get_docs_page_url('docs/');
 $github_url  = 'https://github.com/udx/wp-stateless';
 ?>
@@ -17,26 +17,26 @@ $github_url  = 'https://github.com/udx/wp-stateless';
   <div class="sm-about-board">
     <div class="sm-about-rail">
       <div class="sm-about-header">
-        <h2 class="sm-about-headline"><?php esc_html_e('WordPress on Google Cloud, without the hosting ceiling.', $domain); ?></h2>
+        <h2 class="sm-about-headline"><?php esc_html_e('When a WordPress site outgrows managed hosting.', $domain); ?></h2>
         <p class="sm-about-lead">
-          <?php esc_html_e('WP-Stateless is built and maintained by UDX. We run media-heavy WordPress platforms in Google Cloud every day -- when your staging workflow or traffic outgrows managed hosting, our engineers help you move up cleanly.', $domain); ?>
+          <?php esc_html_e('WP-Stateless is built and maintained by UDX. For over a decade we have engineered and run high-traffic WordPress platforms across Google Cloud, AWS GovCloud, and Azure Enterprise -- backing up webmasters, solo developers, and in-house teams when a client gets too big for one host or one person to carry alone.', $domain); ?>
         </p>
       </div>
 
       <dl class="sm-about-list">
         <div class="sm-about-item">
-          <dt><?php esc_html_e('Unlimited Staging & Preview Environments', $domain); ?></dt>
-          <dd><?php esc_html_e('Spin up an isolated WordPress container and database for every Git branch instead of fighting fixed staging slots on WP Engine or Kinsta.', $domain); ?></dd>
+          <dt><?php esc_html_e('Unlimited Staging & Dev Environments', $domain); ?></dt>
+          <dd><?php esc_html_e('Outgrowing fixed staging slots on WP Engine or Kinsta? Every Git branch gets its own isolated WordPress container and database so you can ship redesigns and upgrades without breaking production.', $domain); ?></dd>
         </div>
 
         <div class="sm-about-item">
-          <dt><?php esc_html_e('Media-Heavy Migrations & Scale', $domain); ?></dt>
-          <dd><?php esc_html_e('Move multi-terabyte Cloud Storage libraries, Multisite networks, and high-traffic publishing sites off legacy hosts without downtime.', $domain); ?></dd>
+          <dt><?php esc_html_e('Multi-Cloud Infrastructure & Migrations', $domain); ?></dt>
+          <dd><?php esc_html_e('More than 10 years running WordPress in production across Google Cloud, AWS (including GovCloud), and Azure Enterprise -- zero-downtime migrations, multi-terabyte media libraries, Multisite, and compliance-ready setups.', $domain); ?></dd>
         </div>
 
         <div class="sm-about-item">
-          <dt><?php esc_html_e('Direct Access to Senior Engineers', $domain); ?></dt>
-          <dd><?php esc_html_e('Keyless Workload Identity, Uniform Bucket-Level Access, CDN and WAF hardening -- whether you are a solo dev at a museum or a larger web team, you talk directly to the engineers who run this stack.', $domain); ?></dd>
+          <dt><?php esc_html_e('Senior Cloud Backup Without Losing Your Client', $domain); ?></dt>
+          <dd><?php esc_html_e('Whether you are a one-person shop needing an infrastructure partner behind the scenes or an internal web team tired of fighting IAM, CDN, and WAF issues -- you talk directly to the engineers who run this stack.', $domain); ?></dd>
         </div>
       </dl>
 
@@ -56,14 +56,14 @@ $github_url  = 'https://github.com/udx/wp-stateless';
         <a href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer" class="sm-about-udx-link">
           <img src="<?php echo esc_url($udx_logo); ?>" alt="UDX" class="sm-about-udx-logo">
         </a>
-        <span><?php esc_html_e('Built and maintained by UDX', $domain); ?> &middot; <a href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer">udx.io</a></span>
+        <span><?php esc_html_e('Built and maintained by UDX', $domain); ?> &middot; <?php esc_html_e('10+ years of multi-cloud WordPress engineering', $domain); ?> &middot; <a href="<?php echo esc_url($udx_url); ?>" target="_blank" rel="noopener noreferrer">udx.io</a></span>
       </div>
     </div>
 
     <div class="sm-about-visual">
       <div class="sm-about-visual-head">
-        <h3><?php esc_html_e('What WordPress on Google Cloud looks like', $domain); ?></h3>
-        <p><?php esc_html_e('Every Git branch deploys an isolated environment sharing one WP-Stateless media bucket and global edge CDN.', $domain); ?></p>
+        <h3><?php esc_html_e('What modern WordPress cloud hosting looks like', $domain); ?></h3>
+        <p><?php esc_html_e('Example Google Cloud setup: every Git branch deploys an isolated environment sharing one WP-Stateless media bucket and global edge CDN.', $domain); ?></p>
       </div>
       <div class="sm-about-visual-frame">
         <img
