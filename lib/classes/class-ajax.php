@@ -50,8 +50,15 @@ namespace wpCloud\StatelessMedia {
       public function request() {
         check_ajax_referer('sm_inline_sync');
 
-        if ( !is_user_logged_in() ) {
-          wp_send_json_error( array( 'error' => __( 'You are not allowed to do this action.', ud_get_stateless_media()->domain ) ) );
+        $action = isset($_REQUEST['action']) ? sanitize_key(wp_unslash($_REQUEST['action'])) : '';
+        $required_cap = $action === 'stateless_get_bucket_folder' ? 'manage_options' : 'upload_files';
+
+        if ( !is_user_logged_in() || !current_user_can($required_cap) ) {
+          wp_send_json_error( array( 'error' => __( 'You are not allowed to do this action.', ud_get_stateless_media()->domain ) ), 403 );
+        }
+
+        if ( !in_array($action, $this->actions, true) ) {
+          wp_send_json_error( array( 'error' => __( 'Incorrect Request', ud_get_stateless_media()->domain ) ), 400 );
         }
 
         global $doing_manual_sync;
@@ -64,17 +71,9 @@ namespace wpCloud\StatelessMedia {
         try {
           $doing_manual_sync = true;
 
-          $action = $_REQUEST['action'];
-
           /** Determine if the current class has the method to handle request */
           if (is_callable(array($this, 'action_' . $action))) {
             $response = call_user_func_array(array($this, 'action_' . $action), array($_REQUEST));
-          }
-          /** Determine if external function exists to handle request */
-          elseif (is_callable('action_' . $action)) {
-            $response = call_user_func_array($action, array($_REQUEST));
-          } elseif (is_callable($action)) {
-            $response = call_user_func_array($action, array($_REQUEST));
           }
           /** Oops! */
           else {

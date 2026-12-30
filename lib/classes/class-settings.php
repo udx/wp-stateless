@@ -96,6 +96,9 @@ namespace wpCloud\StatelessMedia {
 
         add_action('activated_plugin', array( $this, 'check_setup' ));
         add_action('admin_notices', array( $this, 'documentation_message' ), 1);
+        add_action('admin_notices', array( $this, 'plaintext_key_notice' ), 2);
+        add_action('network_admin_notices', array( $this, 'plaintext_key_notice' ), 2);
+        add_action('admin_post_stateless_encrypt_key_json', array( $this, 'handle_encrypt_key_json' ));
 
         // Setting sm variable
         $this->refresh();
@@ -120,23 +123,13 @@ namespace wpCloud\StatelessMedia {
         // Settings page content
         add_action('wp_stateless_settings_tab_content', array($this, 'settings_tab_content'));
         add_action('wp_stateless_processing_tab_content', array($this, 'processing_tab_content'));
+        add_action('wp_stateless_about_tab_content', array($this, 'about_tab_content'));
       }
 
       /**
        * Init
        */
       public function init(){
-        $this->save_media_settings();
-
-        add_action('admin_menu', array( $this, 'admin_menu' ));
-
-        /**
-         * Manage specific Network Settings
-         */
-        if( is_network_admin() ) {
-          add_action( 'network_admin_menu', array( $this, 'network_admin_menu' ));
-        }
-
         $site_url = parse_url( site_url() );
         $site_url['path'] = isset($site_url['path']) ? $site_url['path'] : '';
         $this->wildcards = array(
@@ -172,6 +165,17 @@ namespace wpCloud\StatelessMedia {
             "\d{4}\/\d{2}"
           ]
         );
+
+        $this->save_media_settings();
+
+        add_action('admin_menu', array( $this, 'admin_menu' ));
+
+        /**
+         * Manage specific Network Settings
+         */
+        if( is_network_admin() ) {
+          add_action( 'network_admin_menu', array( $this, 'network_admin_menu' ));
+        }
       }
 
       /**
@@ -234,6 +238,28 @@ namespace wpCloud\StatelessMedia {
                 $this->set( "sm.readonly.{$option}", "network" );
             }
 
+          }
+
+          if ($option === 'key_json') {
+            $readonly_source = $this->get("sm.readonly.key_json");
+            if ($readonly_source === 'constant') {
+              $this->set('sm.key_json_status', empty($value) ? 'empty' : 'constant');
+            } else {
+              $decrypt_status = 'empty';
+              $value = Key_Crypto::decrypt($value, $decrypt_status);
+              $this->set('sm.key_json_status', $decrypt_status);
+
+              if ($decrypt_status === 'decrypt_failed' || $decrypt_status === 'missing_key') {
+                $this->bootstrap->errors->add(array(
+                  'key' => 'sm_key_json_decrypt_failed',
+                  'classes' => array('notice-error'),
+                  'capability' => is_network_admin() ? 'manage_network_options' : 'manage_options',
+                  'title' => __('WP-Stateless: Stored Service Account Key Could Not Be Decrypted', $this->bootstrap->domain),
+                  'message' => __('Your encrypted Google Cloud service account key could not be decrypted because the WordPress security salts in wp-config.php changed or are missing. Your stored option was left intact and existing media URLs will keep serving; reconnect with Stateless Connect or paste a replacement Service Account JSON key in Settings.', $this->bootstrap->domain),
+                  'dismiss' => false,
+                ), 'warning');
+              }
+            }
           }
 
           // Converting to string true false for angular.
@@ -316,11 +342,21 @@ namespace wpCloud\StatelessMedia {
 
             }
             if(is_readable($key_file_path)) {
-              $this->set( 'sm.key_json', file_get_contents($key_file_path) );
-              if(defined('WP_STATELESS_MEDIA_KEY_FILE_PATH'))
-                $this->set( "sm.readonly.key_json", "constant" );
-              else
-                $this->set("sm.readonly.key_json", "environment");
+              $key_file_contents = file_get_contents($key_file_path);
+              $decoded_key_file  = json_decode((string) $key_file_contents, true);
+              $is_adc_federated  = Utility::use_adc()
+                && !defined('WP_STATELESS_MEDIA_KEY_FILE_PATH')
+                && (!is_array($decoded_key_file) || empty($decoded_key_file['private_key']));
+
+              if ($is_adc_federated) {
+                $this->set('sm.adc_key_file_path', $key_file_path);
+              } else {
+                $this->set( 'sm.key_json', $key_file_contents );
+                if(defined('WP_STATELESS_MEDIA_KEY_FILE_PATH'))
+                  $this->set( "sm.readonly.key_json", "constant" );
+                else
+                  $this->set("sm.readonly.key_json", "environment");
+              }
             }
           }
         }
@@ -471,9 +507,16 @@ namespace wpCloud\StatelessMedia {
        * Draw interface
        */
       public function settings_interface() {
-        $tab = isset($_GET['tab']) && !empty($_GET['tab']) ? $_GET['tab'] : 'stless_settings_tab';
+        $tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'stless_settings_tab';
 
         include $this->bootstrap->path( '/static/views/settings_interface.php', 'dir' );
+      }
+
+      /**
+       * Render About tab content
+       */
+      public function about_tab_content() {
+        include $this->bootstrap->path( '/static/views/about-tab.php', 'dir' );
       }
 
       /**
@@ -496,53 +539,95 @@ namespace wpCloud\StatelessMedia {
        * @author alim@UD
        */
       public function save_media_settings(){
-        if(isset($_POST['action']) && $_POST['action'] == 'stateless_settings' && wp_verify_nonce( $_POST['_smnonce'], 'wp-stateless-settings' )){
+        if(isset($_POST['action']) && $_POST['action'] == 'stateless_settings' && isset($_POST['_smnonce']) && wp_verify_nonce( $_POST['_smnonce'], 'wp-stateless-settings' )){
+          $required_cap = is_network_admin() ? 'manage_network_options' : 'manage_options';
+          if ( !current_user_can($required_cap) ) {
+            return;
+          }
 
-          $settings = apply_filters('stateless::settings::save', $_POST['sm']);
+          $raw_settings = isset($_POST['sm']) && is_array($_POST['sm']) ? $_POST['sm'] : array();
+          $settings = apply_filters('stateless::settings::save', $raw_settings);
           $root_dir_value = false;
+          $clear_key_json = !empty($_POST['sm_clear_key_json']);
+          $allowed_keys = array_keys(is_network_admin() ? ($this->settings + $this->network_only_settings) : $this->settings);
 
           foreach ( $settings as $name => $value ) {
-            /**
-             * Sanitize POST data
-             */
-            if (!is_array($value)) {
-              $value = sanitize_text_field($value);
-            }
-            /**
-             * root_dir settings
-             */
-            if ( 'root_dir' == $name && is_array($value) ) {
-              //managed in WP-Stateless settings (via Bucket Folder control)
-              if ( in_array('%date_year/date_month%', $value)) {
-                update_option( 'uploads_use_yearmonth_folders', '1'  );
-              } else {
-                update_option( 'uploads_use_yearmonth_folders', '0'  );
-              }
-
-              /**
-               * preparing path from tags
-               */
-              $value = implode('/', $value);
-              $root_dir_value = true;
+            if ( !in_array($name, $allowed_keys, true) ) {
+              continue;
             }
 
             $option = 'sm_'. $name;
 
-            if($name == 'organize_media'){
-              $option = 'uploads_use_yearmonth_folders';
-            }
-            elseif($name == 'key_json'){
-              $value = stripslashes($value);
-            }
+            if ($name === 'key_json') {
+              $value = trim(wp_unslash((string) $value));
+              if ($clear_key_json) {
+                $value = '';
+              } elseif ($value === '') {
+                $existing = is_network_admin() ? get_site_option($option, '') : get_option($option, '');
+                if (!empty($existing)) {
+                  continue;
+                }
+              } else {
+                $value = Key_Crypto::encrypt($value);
+              }
+            } else {
+              /**
+               * Sanitize POST data
+               */
+              if (!is_array($value)) {
+                $value = sanitize_text_field(wp_unslash($value));
+              }
+              /**
+               * root_dir settings
+               */
+              if ( 'root_dir' == $name && is_array($value) ) {
+                $default_wildcards  = is_array($this->wildcards) ? $this->wildcards : array();
+                $filtered_wildcards = apply_filters('wp_stateless_root_dir_wildcard', $default_wildcards);
+                $wildcards          = $default_wildcards + (is_array($filtered_wildcards) ? $filtered_wildcards : array());
+                $value = array_map(function ($segment) use ($wildcards) {
+                  if (!is_string($segment)) {
+                    return '';
+                  }
+                  if (array_key_exists($segment, $wildcards)) {
+                    return $segment;
+                  }
+                  return sanitize_text_field($segment);
+                }, wp_unslash($value));
+                //managed in WP-Stateless settings (via Bucket Folder control)
+                if ( in_array('%date_year/date_month%', $value, true)) {
+                  update_option( 'uploads_use_yearmonth_folders', '1'  );
+                } else {
+                  update_option( 'uploads_use_yearmonth_folders', '0'  );
+                }
 
-            // Be sure to cleanup values before saving
-            $value = trim($value);
+                /**
+                 * preparing path from tags
+                 */
+                $value = implode('/', $value);
+                $root_dir_value = true;
+              }
+
+              if($name == 'organize_media'){
+                $option = 'uploads_use_yearmonth_folders';
+              }
+
+              // Be sure to cleanup values before saving
+              $value = trim($value);
+            }
 
             if(is_network_admin()){
               update_site_option( $option, $value );
             }
             else{
               update_option( $option, $value );
+            }
+          }
+
+          if ($clear_key_json && !array_key_exists('key_json', $settings)) {
+            if (is_network_admin()) {
+              update_site_option('sm_key_json', '');
+            } else {
+              update_option('sm_key_json', '');
             }
           }
 
@@ -702,7 +787,7 @@ namespace wpCloud\StatelessMedia {
           return $actions;
         }
 
-        $configured = $this->get('sm.key_json') && $this->get('sm.bucket');
+        $configured = ($this->get('sm.key_json') || Utility::use_adc()) && $this->get('sm.bucket');
         $connect_hidden = GoogleConnect::hidden_for_site() && !GoogleConnect::instance()->network_scope();
         if (defined('WP_STATELESS_MEDIA_HIDE_SETUP_ASSISTANT') && WP_STATELESS_MEDIA_HIDE_SETUP_ASSISTANT == true) $connect_hidden = true;
         $use_settings = $configured || $connect_hidden;
@@ -741,7 +826,7 @@ namespace wpCloud\StatelessMedia {
        * Upon plugin activation check if configuration is complete and show setup message if needed
        */
       public function check_setup() {
-        if ( json_decode($this->get('sm.key_json')) ) {
+        if ( json_decode($this->get('sm.key_json')) || (Utility::use_adc() && $this->get('sm.bucket')) ) {
           return;
         }
 
@@ -752,7 +837,7 @@ namespace wpCloud\StatelessMedia {
        * Check if configuration is complete and show setup message if needed
        */
       public function documentation_message() {
-        if ( json_decode($this->get('sm.key_json')) ) {
+        if ( json_decode($this->get('sm.key_json')) || (Utility::use_adc() && $this->get('sm.bucket')) ) {
           return;
         }
         // Stateless Connect is where the notice sends people; do not show it there.
@@ -794,6 +879,246 @@ namespace wpCloud\StatelessMedia {
           'message' => $message,
           'key' => self::SETUP_MESSAGE_KEY,
         ], 'message');
+      }
+
+      /**
+       * Build the nonce-protected URL for the one-click "Encrypt GCP Key Now" action.
+       *
+       * @param bool $is_network
+       * @return string
+       */
+      public function get_encrypt_key_action_url($is_network = false) {
+        $args = array(
+          'action'   => 'stateless_encrypt_key_json',
+          '_wpnonce' => wp_create_nonce('stateless_encrypt_key_json'),
+        );
+        if ($is_network) {
+          $args['network'] = '1';
+        }
+        return add_query_arg($args, admin_url('admin-post.php'));
+      }
+
+      /**
+       * Show an opt-in admin notice when an upgraded site still has a plaintext sm_key_json
+       * in wp_options, or a confirmation notice right after encrypting it.
+       */
+      public function plaintext_key_notice() {
+        $is_network = is_network_admin();
+        $required_cap = $is_network ? 'manage_network_options' : 'manage_options';
+        if (!current_user_can($required_cap)) {
+          return;
+        }
+
+        if (isset($_GET['sm_key_encrypted']) && $_GET['sm_key_encrypted'] === '1') {
+          $source_label = Key_Crypto::get_key_source_label();
+          echo '<div class="notice notice-success is-dismissible"><p><strong>' .
+            esc_html__('WP-Stateless:', $this->bootstrap->domain) . '</strong> ' .
+            sprintf(
+              esc_html__('Your Google Cloud Service Account key is now encrypted at rest in the database using %s from wp-config.php.', $this->bootstrap->domain),
+              '<code>' . esc_html($source_label) . '</code>'
+            ) .
+            '</p></div>';
+          return;
+        }
+
+        if ($this->get('sm.key_json_status') !== 'plaintext') {
+          return;
+        }
+        if (!empty($this->get('sm.readonly.key_json'))) {
+          return;
+        }
+        if (!json_decode((string) $this->get('sm.key_json'))) {
+          return;
+        }
+
+        if (!Key_Crypto::can_encrypt()) {
+          $this->bootstrap->errors->add(array(
+            'title' => __('WP-Stateless: Encryption Key Material Needed in wp-config.php', $this->bootstrap->domain),
+            'message' => __('Your Google Cloud Service Account key is currently stored in plaintext in the WordPress database because wp-config.php does not define usable WordPress security keys (LOGGED_IN_KEY / AUTH_KEY) or WP_STATELESS_ENCRYPTION_KEY, or PHP lacks libsodium/OpenSSL AES-256-GCM. Define unique security keys in wp-config.php to enable at-rest encryption.', $this->bootstrap->domain),
+            'key' => 'encrypt-key-json-missing-salts',
+            'capability' => $required_cap,
+          ), 'notice');
+          return;
+        }
+
+        $source_label = Key_Crypto::get_key_source_label();
+        $message = sprintf(
+          __('Your Google Cloud Service Account key is currently stored in plaintext in the WordPress database. Click <strong>Encrypt GCP Key</strong> to encrypt it at rest using %1$s from <code>wp-config.php</code> so database backups and SQL dumps alone cannot expose your credentials. If those <code>wp-config.php</code> keys ever change (for example after a salt shuffle or migrating to a new server), you will simply need to reconnect with Google or re-paste your key.', $this->bootstrap->domain),
+          '<code>' . esc_html($source_label) . '</code>'
+        );
+
+        $this->bootstrap->errors->add(array(
+          'title' => __('WP-Stateless: Encrypt Your Google Cloud Key', $this->bootstrap->domain),
+          'message' => $message,
+          'key' => 'encrypt-key-json',
+          'capability' => $required_cap,
+          'button' => __('Encrypt GCP Key', $this->bootstrap->domain),
+          'button_link' => $this->get_encrypt_key_action_url($is_network),
+        ), 'notice');
+      }
+
+      /**
+       * One-click authorized handler to encrypt an existing plaintext sm_key_json in place.
+       */
+      public function handle_encrypt_key_json() {
+        $is_network = !empty($_REQUEST['network']) && is_multisite();
+        $required_cap = $is_network ? 'manage_network_options' : 'manage_options';
+
+        if (!current_user_can($required_cap)) {
+          wp_die(esc_html__('You are not allowed to do this action.', $this->bootstrap->domain), 403);
+        }
+
+        check_admin_referer('stateless_encrypt_key_json');
+
+        global $wpdb;
+        $network_id = ($is_network && function_exists('get_current_network_id')) ? (int) get_current_network_id() : 1;
+
+        if ($is_network) {
+          wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
+          $stored = get_site_option('sm_key_json', '');
+        } else {
+          wp_cache_delete('sm_key_json', 'options');
+          wp_cache_delete('alloptions', 'options');
+          $stored = get_option('sm_key_json', '');
+        }
+
+        $encrypted_ok = false;
+
+        if (is_string($stored) && $stored !== '' && !Key_Crypto::is_encrypted($stored) && Key_Crypto::can_encrypt()) {
+          $encrypted   = Key_Crypto::encrypt($stored);
+          $stored_hash = hash('sha256', $stored);
+          if (Key_Crypto::is_encrypted($encrypted)) {
+            $prev_suppress = $wpdb->suppress_errors(true);
+            try {
+              $is_sqlite = (defined('DB_ENGINE') && DB_ENGINE === 'sqlite') || (class_exists('WP_SQLite_DB') && $wpdb instanceof \WP_SQLite_DB);
+              if ($is_network) {
+                $updated = $is_sqlite
+                  ? $this->transactional_cas_encrypt($wpdb, true, $network_id, $stored, $encrypted)
+                  : $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s AND SHA2(meta_value, 256) = %s",
+                    $encrypted,
+                    $network_id,
+                    'sm_key_json',
+                    $stored_hash
+                  ));
+                if ((int) $updated > 0) {
+                  wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
+                  $encrypted_ok = true;
+                }
+              } else {
+                $updated = $is_sqlite
+                  ? $this->transactional_cas_encrypt($wpdb, false, $network_id, $stored, $encrypted)
+                  : $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND SHA2(option_value, 256) = %s",
+                    $encrypted,
+                    'sm_key_json',
+                    $stored_hash
+                  ));
+                if ((int) $updated > 0) {
+                  wp_cache_delete('sm_key_json', 'options');
+                  wp_cache_delete('alloptions', 'options');
+                  wp_cache_delete('notoptions', 'options');
+                  $encrypted_ok = true;
+                }
+              }
+            } finally {
+              $wpdb->suppress_errors($prev_suppress);
+            }
+
+            if ($encrypted_ok) {
+              delete_option('dismissed_notice_encrypt-key-json');
+              $this->bootstrap->flush_transients();
+              $this->refresh();
+            }
+          }
+        }
+
+        $redirect = $is_network
+          ? network_admin_url('settings.php?page=stateless-settings')
+          : admin_url('upload.php?page=stateless-settings');
+        if ($encrypted_ok) {
+          $redirect = add_query_arg('sm_key_encrypted', '1', $redirect);
+        }
+        wp_safe_redirect($redirect);
+        exit;
+      }
+
+      /**
+       * SQLite atomic compare-and-swap (SQLite lacks MySQL's SHA2()).
+       * Acquires an exclusive write lock (BEGIN IMMEDIATE) before reading candidate rows,
+       * verifies each row's value in PHP via hash_equals() so plaintext never enters SQL,
+       * and updates only matching primary-key IDs.
+       *
+       * @param \wpdb  $wpdb
+       * @param bool   $is_network
+       * @param int    $network_id
+       * @param string $expected_plaintext
+       * @param string $encrypted
+       * @return int Number of updated rows.
+       */
+      private function transactional_cas_encrypt($wpdb, $is_network, $network_id, $expected_plaintext, $encrypted) {
+        if ($wpdb->query('BEGIN IMMEDIATE') === false) {
+          return 0;
+        }
+        try {
+          $updated_total = 0;
+          if ($is_network) {
+            $rows = $wpdb->get_results($wpdb->prepare(
+              "SELECT meta_id, meta_value FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key = %s",
+              $network_id,
+              'sm_key_json'
+            ));
+            if (is_array($rows)) {
+              foreach ($rows as $row) {
+                if (isset($row->meta_id, $row->meta_value) && is_string($row->meta_value) && hash_equals($expected_plaintext, $row->meta_value)) {
+                  $res = $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE meta_id = %d",
+                    $encrypted,
+                    (int) $row->meta_id
+                  ));
+                  if ($res === false) {
+                    $wpdb->query('ROLLBACK');
+                    return 0;
+                  }
+                  $updated_total += (int) $res;
+                }
+              }
+            }
+          } else {
+            $rows = $wpdb->get_results($wpdb->prepare(
+              "SELECT option_id, option_value FROM {$wpdb->options} WHERE option_name = %s",
+              'sm_key_json'
+            ));
+            if (is_array($rows)) {
+              foreach ($rows as $row) {
+                if (isset($row->option_id, $row->option_value) && is_string($row->option_value) && hash_equals($expected_plaintext, $row->option_value)) {
+                  $res = $wpdb->query($wpdb->prepare(
+                    "UPDATE {$wpdb->options} SET option_value = %s WHERE option_id = %d",
+                    $encrypted,
+                    (int) $row->option_id
+                  ));
+                  if ($res === false) {
+                    $wpdb->query('ROLLBACK');
+                    return 0;
+                  }
+                  $updated_total += (int) $res;
+                }
+              }
+            }
+          }
+          if ($updated_total === 0) {
+            $wpdb->query('ROLLBACK');
+            return 0;
+          }
+          if ($wpdb->query('COMMIT') === false) {
+            $wpdb->query('ROLLBACK');
+            return 0;
+          }
+          return $updated_total;
+        } catch (\Throwable $e) {
+          $wpdb->query('ROLLBACK');
+          return 0;
+        }
       }
     }
 

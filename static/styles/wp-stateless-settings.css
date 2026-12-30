@@ -271,3 +271,182 @@
     transform: rotate(360deg);
   }
 }
+
+/* About tab (UDX) -- borderless, backgroundless split directly on wp-admin canvas */
+.sm-about {
+  width: 100%;
+  max-width: 1680px;
+  margin: 28px 0 36px;
+  color: #19234C;
+}
+
+.sm-about-board {
+  display: grid;
+  grid-template-columns: minmax(360px, 40fr) minmax(540px, 60fr);
+  gap: 56px;
+  align-items: start;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.sm-about-rail {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sm-about-headline {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  font-weight: 700;
+  color: #19234C;
+  margin: 0 0 12px;
+}
+
+.sm-about-lead {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #4a5368;
+  margin: 0;
+}
+
+.sm-about-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #dcdcde;
+}
+
+.sm-about-item {
+  padding: 16px 0;
+  border-bottom: 1px solid #dcdcde;
+}
+
+.sm-about-item dt {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #19234C;
+  margin: 0 0 5px;
+}
+
+.sm-about-item dd {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #4a5368;
+  margin: 0;
+}
+
+.sm-about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+
+.sm-about .button.sm-about-cta {
+  background: #19234C;
+  border-color: #19234C;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 22px;
+  border-radius: 0;
+}
+
+.sm-about .button.sm-about-cta:hover,
+.sm-about .button.sm-about-cta:focus {
+  background: #303fe9;
+  border-color: #303fe9;
+  color: #ffffff;
+}
+
+.sm-about-text-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: #19234C;
+  text-decoration: none;
+}
+
+.sm-about-text-link:hover {
+  color: #303fe9;
+  text-decoration: underline;
+}
+
+.sm-about-byline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid #dcdcde;
+  font-size: 13px;
+  color: #555e76;
+}
+
+.sm-about-udx-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.sm-about-udx-logo {
+  display: block;
+  height: 18px;
+  width: auto;
+}
+
+.sm-about-byline a {
+  color: #19234C;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sm-about-byline a:hover {
+  color: #303fe9;
+  text-decoration: underline;
+}
+
+.sm-about-visual {
+  background: transparent;
+  border: 0;
+  padding: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sm-about-visual-head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #19234C;
+  margin: 0 0 4px;
+}
+
+.sm-about-visual-head p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #555e76;
+  margin: 0;
+}
+
+.sm-about-visual-frame {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.sm-about-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 1120px) {
+  .sm-about-board {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}

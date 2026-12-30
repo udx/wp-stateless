@@ -60,6 +60,29 @@ namespace wpCloud\StatelessMedia {
         return $uniform === $bucket;
       }
 
+      /**
+       * Whether Application Default Credentials (e.g. GKE Workload Identity) are enabled.
+       *
+       * On Multisite, ADC requires a network-controlled bucket (WP_STATELESS_MEDIA_BUCKET
+       * constant or network sm_bucket option) so individual site admins cannot point a
+       * shared host identity at another site's bucket.
+       *
+       * @return bool
+       */
+      public static function use_adc() {
+        if (!defined('WP_STATELESS_USE_ADC') || !WP_STATELESS_USE_ADC) {
+          return false;
+        }
+        if (function_exists('is_multisite') && is_multisite()) {
+          $const_bucket = defined('WP_STATELESS_MEDIA_BUCKET') && is_string(WP_STATELESS_MEDIA_BUCKET) && trim(WP_STATELESS_MEDIA_BUCKET) !== '';
+          $net_bucket   = function_exists('get_site_option') && trim((string) get_site_option('sm_bucket', '')) !== '';
+          if (!$const_bucket && !$net_bucket) {
+            return false;
+          }
+        }
+        return true;
+      }
+
       private static function record_upload_error($attachment_id, $size, $message) {
         self::$upload_errors[$attachment_id][$size] = $size . ': ' . $message;
       }

@@ -140,9 +140,39 @@ try {
   $subscriber_context = stateless_authz_context( $users[0], $host, $origin );
   $administrator_context = stateless_authz_context( $users[1], $host, $origin );
 
+  $results['subscriber nonces not localized'] = array(
+    'passed' => empty( $subscriber_context[0] ),
+  );
+
+  // Also test defense-in-depth: even if a Subscriber somehow obtained valid nonces for their session,
+  // both AJAX handlers must still reject them with HTTP 403.
+  $session_token = '';
+  foreach ( $subscriber_context[1] as $cookie_name => $cookie_val ) {
+    if ( strpos( $cookie_name, 'wordpress_logged_in_' ) === 0 ) {
+      $parts = explode( '|', urldecode( $cookie_val ) );
+      if ( isset( $parts[2] ) ) {
+        $session_token = $parts[2];
+      }
+    }
+  }
+  $prev_user_id = get_current_user_id();
+  wp_set_current_user( $users[0]['id'] );
+  $sub_action_nonce = function( $action ) use ( $users, $session_token ) {
+    $i = wp_nonce_tick( $action );
+    return substr( wp_hash( $i . '|' . $action . '|' . $users[0]['id'] . '|' . $session_token, 'nonce' ), -12, 10 );
+  };
+  $subscriber_forged_context = array(
+    array(
+      'dismiss_nonce' => $sub_action_nonce( 'stateless_notice_dismiss' ),
+      'enable_action_nonce' => $sub_action_nonce( 'stateless_enable_notice_button_action' ),
+    ),
+    $subscriber_context[1],
+  );
+  wp_set_current_user( $prev_user_id );
+
   $checks = array(
-    'subscriber dismissal blocked' => array( $subscriber_context, 'stateless_notice_dismiss', 'stateless_authz_blocked' ),
-    'subscriber module change blocked' => array( $subscriber_context, 'stateless_enable_notice_button_action', 'stateless_authz_blocked' ),
+    'subscriber dismissal blocked' => array( $subscriber_forged_context, 'stateless_notice_dismiss', 'stateless_authz_blocked' ),
+    'subscriber module change blocked' => array( $subscriber_forged_context, 'stateless_enable_notice_button_action', 'stateless_authz_blocked' ),
     'administrator dismissal allowed' => array( $administrator_context, 'stateless_notice_dismiss', 'stateless_authz_succeeded' ),
     'administrator module change allowed' => array( $administrator_context, 'stateless_enable_notice_button_action', 'stateless_authz_succeeded' ),
   );

@@ -85,6 +85,7 @@ namespace wpCloud\StatelessMedia {
       public function __construct( $args ) {
         parent::__construct( $args );
         add_action( 'admin_notices', array( $this, 'admin_notices' ) );
+        add_action( 'network_admin_notices', array( $this, 'admin_notices' ) );
         add_action( 'wp_ajax_stateless_notice_dismiss', array( $this, 'dismiss_notices' ) );
         add_action( 'wp_ajax_stateless_enable_notice_button_action', array( $this, 'stateless_enable_notice_button_action' ) );
       }
@@ -186,14 +187,17 @@ namespace wpCloud\StatelessMedia {
         wp_localize_script( "ud-dismiss", "_ud_vars", array(
             "ajaxurl" => admin_url( 'admin-ajax.php' ),
         ));
-        wp_localize_script( "sateless-error-notice-js", "stateless_error_notice_vars", array(
-          "dismiss_nonce" => wp_create_nonce( 'stateless_notice_dismiss' ),
-          "enable_action_nonce" => wp_create_nonce( 'stateless_enable_notice_button_action' ),
-        ));
 
         //** Don't show the message if the user has no enough permissions. */
         if ( ! function_exists( 'wp_get_current_user' ) ) {
           require_once( ABSPATH . 'wp-includes/pluggable.php' );
+        }
+
+        if ( current_user_can( 'manage_options' ) ) {
+          wp_localize_script( "sateless-error-notice-js", "stateless_error_notice_vars", array(
+            "dismiss_nonce" => wp_create_nonce( 'stateless_notice_dismiss' ),
+            "enable_action_nonce" => wp_create_nonce( 'stateless_enable_notice_button_action' ),
+          ));
         }
         
         $default_show = true;

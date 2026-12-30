@@ -49,6 +49,7 @@ return array(
     'wpCloud\\StatelessMedia\\GoogleConnect' => $baseDir . '/lib/classes/class-google-connect.php',
     'wpCloud\\StatelessMedia\\Helper' => $baseDir . '/lib/classes/class-helper.php',
     'wpCloud\\StatelessMedia\\Imagify' => $baseDir . '/lib/classes/compatibility/imagify.php',
+    'wpCloud\\StatelessMedia\\Key_Crypto' => $baseDir . '/lib/classes/class-key-crypto.php',
     'wpCloud\\StatelessMedia\\LearnDash' => $baseDir . '/lib/classes/compatibility/learn-dash.php',
     'wpCloud\\StatelessMedia\\Logger' => $baseDir . '/lib/classes/class-logger.php',
     'wpCloud\\StatelessMedia\\Migrator' => $baseDir . '/lib/classes/class-migrator.php',

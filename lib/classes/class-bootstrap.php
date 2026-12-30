@@ -261,21 +261,21 @@ namespace wpCloud\StatelessMedia {
 
             if ($sm_mode === 'stateless') {
               /**
-               * Replacing local path to gs:// for using it on StreamWrapper
-               */
-              add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
-
-              /**
-               * Stateless mode working only with GD library
-               */
-              add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
-
-              /**
-               * Init GS client
+               * Init GS client and register stream wrapper before rewriting upload_dir to gs://
                */
               global $gs_client;
               if ($gs_client = $this->init_gs_client()) {
                 StreamWrapper::register($gs_client);
+
+                /**
+                 * Replacing local path to gs:// for using it on StreamWrapper
+                 */
+                add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
+
+                /**
+                 * Stateless mode working only with GD library
+                 */
+                add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
               }
             }
 
@@ -312,21 +312,21 @@ namespace wpCloud\StatelessMedia {
            */
           if (!$this->has_errors()) {
             /**
-             * Replacing local path to gs:// for using it on StreamWrapper
-             */
-            add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
-
-            /**
-             * Stateless mode working only with GD library
-             */
-            add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
-
-            /**
-             * Init GS client
+             * Init GS client and register stream wrapper before rewriting upload_dir to gs://
              */
             global $gs_client;
             if ($gs_client = $this->init_gs_client()) {
               StreamWrapper::register($gs_client);
+
+              /**
+               * Replacing local path to gs:// for using it on StreamWrapper
+               */
+              add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
+
+              /**
+               * Stateless mode working only with GD library
+               */
+              add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
             }
 
             /**
@@ -450,19 +450,22 @@ namespace wpCloud\StatelessMedia {
 
         $json_key = json_decode($this->settings->get('sm.key_json'), true);
 
-        if (!empty($json_key)) {
-          return new StorageClient(
-            [
-              'keyFile' => $json_key,
-              'httpHandler' => function ($request, $options) use ($httpHandler) {
-                $xGoogApiClientHeader = $request->getHeaderLine('x-goog-api-client');
-                $request = $request->withHeader('x-goog-api-client', $xGoogApiClientHeader);
+        if (!empty($json_key) || Utility::use_adc()) {
+          $config = [
+            'httpHandler' => function ($request, $options) use ($httpHandler) {
+              $xGoogApiClientHeader = $request->getHeaderLine('x-goog-api-client');
+              $request = $request->withHeader('x-goog-api-client', $xGoogApiClientHeader);
 
-                return call_user_func_array($httpHandler, [$request, $options]);
-              },
-              'authHttpHandler' => HttpHandlerFactory::build(),
-            ]
-          );
+              return call_user_func_array($httpHandler, [$request, $options]);
+            },
+            'authHttpHandler' => HttpHandlerFactory::build(),
+          ];
+          if (!empty($json_key)) {
+            $config['keyFile'] = $json_key;
+          } elseif ($adc_key_path = $this->settings->get('sm.adc_key_file_path')) {
+            $config['keyFilePath'] = $adc_key_path;
+          }
+          return new StorageClient($config);
         }
       }
 
@@ -1304,6 +1307,8 @@ namespace wpCloud\StatelessMedia {
         $settings['is_multisite'] = is_multisite();
         if (defined('WP_STATELESS_MEDIA_JSON_KEY') && WP_STATELESS_MEDIA_JSON_KEY) {
           $settings['key_json'] = "Currently configured via a constant.";
+        } elseif (!empty($settings['key_json'])) {
+          $settings['key_json'] = '';
         }
         wp_localize_script('wp-stateless', 'wp_stateless_settings', $settings);
 
@@ -1635,7 +1640,7 @@ namespace wpCloud\StatelessMedia {
 
           $key_json = $this->get('sm.key_json');
           if (empty($key_json)) {
-            $key_json = get_site_option('sm_key_json');
+            $key_json = Key_Crypto::decrypt(get_site_option('sm_key_json'));
           }
 
           /* Try to initialize GS Client */
@@ -1760,7 +1765,7 @@ namespace wpCloud\StatelessMedia {
        * @param string $plugin
        */
       public function redirect_to_splash($plugin = '') {
-        $configured = $this->settings->get('sm.key_json') && $this->settings->get('sm.bucket');
+        $configured = ($this->settings->get('sm.key_json') || Utility::use_adc()) && $this->settings->get('sm.bucket');
 
         if (defined('WP_CLI') || $configured || isset($_POST['checked']) && count($_POST['checked']) > 1) {
           return;

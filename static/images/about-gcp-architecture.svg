@@ -1,0 +1,75 @@
+<svg viewBox="16 48 832 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gcp-title gcp-desc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
+<title id="gcp-title">WP-Stateless on Google Cloud: one isolated environment per Git branch</title>
+<desc id="gcp-desc">Each Git branch gets its own isolated WordPress environment with its own database on Google Cloud GKE: production at www.yoursite.com, staging, a feature branch preview, and a slot for any new branch that is spun up by pushing and torn down by deleting. All environments share one WP-Stateless Google Cloud Storage bucket, which is served through a global edge CDN with WAF. Workload Identity means no static keys.</desc>
+<defs>
+<marker id="a-ind" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L8,5 L1,9" fill="none" stroke="#303fe9" stroke-width="1.8"/></marker>
+<marker id="a-navy" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L8,5 L1,9" fill="none" stroke="#19234C" stroke-width="1.8"/></marker>
+</defs>
+<text x="24" y="78" font-size="12" font-weight="700" fill="#5b6478" letter-spacing="1.5">GIT</text>
+<text x="636" y="78" font-size="12" font-weight="700" fill="#5b6478" letter-spacing="1.5">SHARED MEDIA + EDGE</text>
+<line x1="164" y1="130" x2="164" y2="290" stroke="#19234C" stroke-width="1.75"/>
+<line x1="164" y1="290" x2="164" y2="370" stroke="#19234C" stroke-width="1.75" stroke-dasharray="4 4"/>
+<line x1="164" y1="130" x2="200" y2="130" stroke="#19234C" stroke-width="1.75"/>
+<rect x="200" y="122" width="16" height="16" rx="0" fill="#16a34a"/>
+<text x="150" y="134" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12.5" font-weight="600" fill="#19234C">production</text>
+<line x1="164" y1="210" x2="200" y2="210" stroke="#19234C" stroke-width="1.75"/>
+<rect x="200" y="202" width="16" height="16" rx="0" fill="#303fe9"/>
+<text x="150" y="214" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12.5" font-weight="600" fill="#19234C">staging</text>
+<line x1="164" y1="290" x2="200" y2="290" stroke="#19234C" stroke-width="1.75"/>
+<rect x="200" y="282" width="16" height="16" rx="0" fill="#303fe9"/>
+<text x="150" y="294" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12.5" font-weight="600" fill="#19234C">feature/redesign</text>
+<line x1="164" y1="370" x2="200" y2="370" stroke="#19234C" stroke-width="1.75" stroke-dasharray="4 4"/>
+<rect x="201" y="363" width="14" height="14" rx="0" fill="#ffffff" stroke="#303fe9" stroke-width="1.75" stroke-dasharray="3 3"/>
+<text x="150" y="374" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12.5" font-weight="400" fill="#19234C">+ any branch</text>
+<rect x="250" y="56" width="356" height="408" rx="0" fill="#e8ebf2" stroke="#c3cad9" stroke-width="1"/>
+<text x="268" y="78" font-size="12" font-weight="700" fill="#19234C">Google Cloud (GKE) - Isolated Environments</text>
+<rect x="268" y="96" width="320" height="68" rx="0" fill="#ffffff" stroke="#19234C" stroke-width="2"/>
+<rect x="282" y="114" width="10" height="10" rx="0" fill="#16a34a"/>
+<text x="302" y="124" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" fill="#19234C">www.yoursite.com</text>
+<path d="M302,141 v8 c0,2 12,2 12,0 v-8" fill="none" stroke="#5b6478" stroke-width="1.5"/><ellipse cx="308" cy="141" rx="6" ry="2.5" fill="#ffffff" stroke="#5b6478" stroke-width="1.5"/>
+<text x="322" y="150" font-size="12" font-weight="400" fill="#5b6478">Isolated DB</text>
+<text x="574" y="124" text-anchor="end" font-size="12" font-weight="700" fill="#16a34a" letter-spacing="1">LIVE</text>
+<rect x="268" y="176" width="320" height="68" rx="0" fill="#ffffff" stroke="#cfd6e6" stroke-width="1.5"/>
+<rect x="282" y="194" width="10" height="10" rx="0" fill="#303fe9"/>
+<text x="302" y="204" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" fill="#19234C">staging.yoursite.com</text>
+<path d="M302,221 v8 c0,2 12,2 12,0 v-8" fill="none" stroke="#5b6478" stroke-width="1.5"/><ellipse cx="308" cy="221" rx="6" ry="2.5" fill="#ffffff" stroke="#5b6478" stroke-width="1.5"/>
+<text x="322" y="230" font-size="12" font-weight="400" fill="#5b6478">Isolated DB</text>
+<rect x="268" y="256" width="320" height="68" rx="0" fill="#ffffff" stroke="#cfd6e6" stroke-width="1.5"/>
+<rect x="282" y="274" width="10" height="10" rx="0" fill="#303fe9"/>
+<text x="302" y="284" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" fill="#19234C">redesign.preview</text>
+<path d="M302,301 v8 c0,2 12,2 12,0 v-8" fill="none" stroke="#5b6478" stroke-width="1.5"/><ellipse cx="308" cy="301" rx="6" ry="2.5" fill="#ffffff" stroke="#5b6478" stroke-width="1.5"/>
+<text x="322" y="310" font-size="12" font-weight="400" fill="#5b6478">Isolated DB</text>
+<rect x="268" y="336" width="320" height="68" rx="0" fill="#ffffff" stroke="#cfd6e6" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="282" y="346" width="10" height="10" rx="0" fill="#ffffff" stroke="#303fe9" stroke-width="1.5" stroke-dasharray="2 2"/>
+<text x="302" y="356" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" fill="#19234C">any-branch.preview</text>
+<text x="302" y="374" font-size="12" font-weight="400" fill="#5b6478">Push branch to spin up,</text>
+<text x="302" y="390" font-size="12" font-weight="400" fill="#5b6478">delete to tear down</text>
+<rect x="268" y="418" width="320" height="26" rx="0" fill="#ffffff" stroke="#cfd6e6" stroke-width="1.25"/>
+<g fill="none" stroke="#303fe9" stroke-width="1.6"><circle cx="286" cy="431" r="4"/><path d="M290,431 H300 M296,431 V435"/></g>
+<text x="308" y="435" font-size="12" font-weight="700" fill="#19234C">Workload Identity (No Static Keys)</text>
+<path d="M216,130 H266" fill="none" stroke="#303fe9" stroke-width="1.75" marker-end="url(#a-ind)"/>
+<path d="M216,210 H266" fill="none" stroke="#303fe9" stroke-width="1.75" marker-end="url(#a-ind)"/>
+<path d="M216,290 H266" fill="none" stroke="#303fe9" stroke-width="1.75" marker-end="url(#a-ind)"/>
+<path d="M216,370 H266" fill="none" stroke="#303fe9" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#a-ind)"/>
+<line x1="620" y1="370" x2="620" y2="130" stroke="#303fe9" stroke-width="1.75"/>
+<line x1="588" y1="210" x2="620" y2="210" stroke="#303fe9" stroke-width="1.75"/>
+<rect x="617" y="207" width="6" height="6" rx="0" fill="#303fe9"/>
+<line x1="588" y1="290" x2="620" y2="290" stroke="#303fe9" stroke-width="1.75"/>
+<rect x="617" y="287" width="6" height="6" rx="0" fill="#303fe9"/>
+<line x1="588" y1="370" x2="620" y2="370" stroke="#303fe9" stroke-width="1.75" stroke-dasharray="5 4"/>
+<rect x="617" y="367" width="6" height="6" rx="0" fill="#303fe9"/>
+<path d="M588,130 H632" fill="none" stroke="#303fe9" stroke-width="1.75" marker-end="url(#a-ind)"/>
+<rect x="636" y="96" width="204" height="128" rx="0" fill="#ffffff" stroke="#303fe9" stroke-width="2"/>
+<rect x="652" y="110" width="30" height="7" rx="0" fill="#303fe9" stroke="#303fe9" stroke-width="1.5"/>
+<rect x="652" y="120" width="30" height="7" rx="0" fill="#ffffff" stroke="#303fe9" stroke-width="1.5"/>
+<rect x="652" y="130" width="30" height="7" rx="0" fill="#ffffff" stroke="#303fe9" stroke-width="1.5"/>
+<text x="652" y="166" font-size="13.5" font-weight="700" fill="#19234C">Google Cloud Storage</text>
+<text x="652" y="186" font-size="12" font-weight="700" fill="#303fe9">WP-Stateless</text>
+<text x="652" y="204" font-size="12" font-weight="400" fill="#5b6478">(1 Shared Bucket)</text>
+<path d="M738,224 V334" fill="none" stroke="#303fe9" stroke-width="1.75" marker-end="url(#a-ind)"/>
+<text x="750" y="284" font-size="12" font-weight="400" fill="#5b6478">delivers media</text>
+<rect x="636" y="336" width="204" height="128" rx="0" fill="#ffffff" stroke="#19234C" stroke-width="1.5"/>
+<g fill="none" stroke="#19234C" stroke-width="1.6"><circle cx="668" cy="372" r="15"/><ellipse cx="668" cy="372" rx="6.5" ry="15"/><line x1="653" y1="372" x2="683" y2="372"/><line x1="656" y1="364" x2="680" y2="364"/><line x1="656" y1="380" x2="680" y2="380"/></g>
+<text x="652" y="420" font-size="14" font-weight="700" fill="#19234C">Global Edge</text>
+<text x="652" y="440" font-size="14" font-weight="700" fill="#19234C">CDN + WAF</text>
+</svg>
