@@ -271,3 +271,266 @@
     transform: rotate(360deg);
   }
 }
+
+/* About tab (UDX) */
+.sm-about {
+  max-width: 1080px;
+  margin: 24px 0 40px;
+  color: #202338;
+}
+
+.sm-about-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #303fe9;
+  margin-bottom: 10px;
+}
+
+.sm-about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.75fr);
+  gap: 32px;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #dfe2ec;
+  border-radius: 6px;
+  padding: 36px 40px;
+  box-shadow: 0 4px 18px rgba(37, 41, 84, 0.04);
+}
+
+.sm-about-headline {
+  font-size: 28px;
+  line-height: 1.22;
+  letter-spacing: -0.5px;
+  font-weight: 650;
+  color: #202338;
+  margin: 0 0 14px;
+}
+
+.sm-about-lead {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #555e76;
+  margin: 0 0 24px;
+  max-width: 600px;
+}
+
+.sm-about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.sm-about .button.sm-about-cta {
+  background: #303fe9;
+  border-color: #303fe9;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 20px;
+  border-radius: 4px;
+}
+
+.sm-about .button.sm-about-cta:hover,
+.sm-about .button.sm-about-cta:focus {
+  background: #2530b9;
+  border-color: #2530b9;
+  color: #ffffff;
+}
+
+.sm-about .button.sm-about-secondary {
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 18px;
+  font-size: 14px;
+  border-radius: 4px;
+  border-color: #cfd5e6;
+  color: #25283a;
+  background: #ffffff;
+}
+
+.sm-about-text-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: #303fe9;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.sm-about-text-link:hover {
+  text-decoration: underline;
+}
+
+.sm-about-hero-aside {
+  background: #f5f6fc;
+  border: 1px solid #e3e6f2;
+  border-radius: 6px;
+  padding: 24px;
+}
+
+.sm-about-logo {
+  display: block;
+  height: 36px;
+  width: auto;
+  margin-bottom: 20px;
+}
+
+.sm-about-meta {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #e3e6f2;
+  padding-top: 16px;
+}
+
+.sm-about-meta > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.sm-about-meta span {
+  color: #62697a;
+}
+
+.sm-about-meta strong {
+  color: #202338;
+  font-weight: 600;
+}
+
+.sm-about-section-head {
+  margin: 32px 0 16px;
+}
+
+.sm-about-section-head h3 {
+  font-size: 18px;
+  font-weight: 650;
+  color: #202338;
+  margin: 0 0 6px;
+}
+
+.sm-about-section-head p {
+  font-size: 14px;
+  color: #555e76;
+  margin: 0;
+}
+
+.sm-about-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sm-about-card {
+  background: #ffffff;
+  border: 1px solid #dfe2ec;
+  border-radius: 6px;
+  padding: 24px;
+}
+
+.sm-about-card-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #687086;
+  margin-bottom: 10px;
+}
+
+.sm-about-card h4 {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 650;
+  color: #202338;
+  margin: 0 0 10px;
+}
+
+.sm-about-card p {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #555e76;
+  margin: 0;
+}
+
+.sm-about-story {
+  margin-top: 22px;
+  background: #f5f6fc;
+  border: 1px solid #dfe2ec;
+  border-radius: 6px;
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.sm-about-story-copy {
+  max-width: 680px;
+}
+
+.sm-about-story-copy h3 {
+  font-size: 18px;
+  font-weight: 650;
+  color: #202338;
+  margin: 0 0 8px;
+}
+
+.sm-about-story-copy p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #555e76;
+  margin: 0;
+}
+
+.sm-about-story-cta {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.sm-about-story-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #62697a;
+}
+
+.sm-about-links {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: #8c93a4;
+}
+
+.sm-about-links a {
+  color: #555e76;
+  text-decoration: none;
+}
+
+.sm-about-links a:hover {
+  color: #303fe9;
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .sm-about-hero {
+    grid-template-columns: 1fr;
+    padding: 26px 24px;
+  }
+  .sm-about-grid {
+    grid-template-columns: 1fr;
+  }
+  .sm-about-story {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sm-about-story-cta {
+    text-align: left;
+  }
+}

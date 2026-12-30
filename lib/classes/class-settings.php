@@ -123,6 +123,7 @@ namespace wpCloud\StatelessMedia {
         // Settings page content
         add_action('wp_stateless_settings_tab_content', array($this, 'settings_tab_content'));
         add_action('wp_stateless_processing_tab_content', array($this, 'processing_tab_content'));
+        add_action('wp_stateless_about_tab_content', array($this, 'about_tab_content'));
       }
 
       /**
@@ -493,9 +494,16 @@ namespace wpCloud\StatelessMedia {
        * Draw interface
        */
       public function settings_interface() {
-        $tab = isset($_GET['tab']) && !empty($_GET['tab']) ? $_GET['tab'] : 'stless_settings_tab';
+        $tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'stless_settings_tab';
 
         include $this->bootstrap->path( '/static/views/settings_interface.php', 'dir' );
+      }
+
+      /**
+       * Render About tab content
+       */
+      public function about_tab_content() {
+        include $this->bootstrap->path( '/static/views/about-tab.php', 'dir' );
       }
 
       /**

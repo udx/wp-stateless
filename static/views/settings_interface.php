@@ -19,6 +19,9 @@
     <?php if ( apply_filters('wp_stateless_status_tab_visible', false) ) : ?>
       <a href="#stless_status_tab" class="stless_setting_tab stless_status_tab nav-tab <?php if ($tab == 'stless_status_tab') echo 'nav-tab-active'; ?>"><?php _e('Status', ud_get_stateless_media()->domain); ?></a>
     <?php endif; ?>
+    <?php if ( apply_filters('wp_stateless_about_tab_visible', true) ) : ?>
+      <a href="#stless_about_tab" class="stless_setting_tab nav-tab <?php if ($tab == 'stless_about_tab') echo 'nav-tab-active'; ?>"><?php _e('About', ud_get_stateless_media()->domain); ?></a>
+    <?php endif; ?>
    </h2>
 
   <div class="stless_settings">
@@ -51,6 +54,12 @@
     <?php if ( apply_filters('wp_stateless_status_tab_visible', false) ) : ?>
       <div id="stless_status_tab" class="stless_settings_content <?php if ($tab == 'stless_status_tab') echo 'active'; ?>">
         <?php do_action('wp_stateless_status_tab_content'); ?>
+      </div>
+    <?php endif; ?>
+
+    <?php if ( apply_filters('wp_stateless_about_tab_visible', true) ) : ?>
+      <div id="stless_about_tab" class="stless_settings_content <?php if ($tab == 'stless_about_tab') echo 'active'; ?>">
+        <?php do_action('wp_stateless_about_tab_content'); ?>
       </div>
     <?php endif; ?>
   </div>
