@@ -310,11 +310,8 @@ namespace wpCloud\StatelessMedia {
         /**
          * JSON key file path
          */
-        /* Use constant value for JSON key file path, if set. When WP_STATELESS_USE_ADC is active
-           without an explicit WP_STATELESS_MEDIA_KEY_FILE_PATH, let the Google SDK load
-           GOOGLE_APPLICATION_CREDENTIALS natively so external_account / WIF files work. */
-        $use_env_key_file = ($google_app_key_file !== false) && !Utility::use_adc();
-        if (defined('WP_STATELESS_MEDIA_KEY_FILE_PATH') || $use_env_key_file) {
+        /* Use constant value for JSON key file path, if set. */
+        if (defined('WP_STATELESS_MEDIA_KEY_FILE_PATH') || $google_app_key_file !== false) {
           /* Maybe fix the path to p12 file. */
           $key_file_path = (defined('WP_STATELESS_MEDIA_KEY_FILE_PATH')) ? WP_STATELESS_MEDIA_KEY_FILE_PATH : $google_app_key_file;
 
@@ -345,11 +342,23 @@ namespace wpCloud\StatelessMedia {
 
             }
             if(is_readable($key_file_path)) {
-              $this->set( 'sm.key_json', file_get_contents($key_file_path) );
-              if(defined('WP_STATELESS_MEDIA_KEY_FILE_PATH'))
-                $this->set( "sm.readonly.key_json", "constant" );
-              else
-                $this->set("sm.readonly.key_json", "environment");
+              $key_file_contents = file_get_contents($key_file_path);
+              $decoded_key_file  = json_decode((string) $key_file_contents, true);
+              $is_adc_federated  = Utility::use_adc()
+                && !defined('WP_STATELESS_MEDIA_KEY_FILE_PATH')
+                && (!is_array($decoded_key_file) || empty($decoded_key_file['private_key']));
+
+              if ($is_adc_federated) {
+                if ($key_file_path !== $google_app_key_file) {
+                  putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $key_file_path);
+                }
+              } else {
+                $this->set( 'sm.key_json', $key_file_contents );
+                if(defined('WP_STATELESS_MEDIA_KEY_FILE_PATH'))
+                  $this->set( "sm.readonly.key_json", "constant" );
+                else
+                  $this->set("sm.readonly.key_json", "environment");
+              }
             }
           }
         }

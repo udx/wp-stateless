@@ -261,21 +261,21 @@ namespace wpCloud\StatelessMedia {
 
             if ($sm_mode === 'stateless') {
               /**
-               * Replacing local path to gs:// for using it on StreamWrapper
-               */
-              add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
-
-              /**
-               * Stateless mode working only with GD library
-               */
-              add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
-
-              /**
-               * Init GS client
+               * Init GS client and register stream wrapper before rewriting upload_dir to gs://
                */
               global $gs_client;
               if ($gs_client = $this->init_gs_client()) {
                 StreamWrapper::register($gs_client);
+
+                /**
+                 * Replacing local path to gs:// for using it on StreamWrapper
+                 */
+                add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
+
+                /**
+                 * Stateless mode working only with GD library
+                 */
+                add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
               }
             }
 
@@ -312,21 +312,21 @@ namespace wpCloud\StatelessMedia {
            */
           if (!$this->has_errors()) {
             /**
-             * Replacing local path to gs:// for using it on StreamWrapper
-             */
-            add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
-
-            /**
-             * Stateless mode working only with GD library
-             */
-            add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
-
-            /**
-             * Init GS client
+             * Init GS client and register stream wrapper before rewriting upload_dir to gs://
              */
             global $gs_client;
             if ($gs_client = $this->init_gs_client()) {
               StreamWrapper::register($gs_client);
+
+              /**
+               * Replacing local path to gs:// for using it on StreamWrapper
+               */
+              add_filter('upload_dir', array($this, 'filter_upload_dir'), 99);
+
+              /**
+               * Stateless mode working only with GD library
+               */
+              add_filter('wp_image_editors', array($this, 'select_wp_image_editors'));
             }
 
             /**
