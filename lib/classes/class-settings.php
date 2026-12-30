@@ -988,6 +988,9 @@ namespace wpCloud\StatelessMedia {
                   'sm_key_json',
                   $stored_hash
                 ));
+                if ($updated === false) {
+                  $updated = $this->transactional_cas_encrypt($wpdb, true, $network_id, $stored, $encrypted);
+                }
                 if ((int) $updated > 0) {
                   wp_cache_delete("{$network_id}:sm_key_json", 'site-options');
                   $encrypted_ok = true;
@@ -999,6 +1002,9 @@ namespace wpCloud\StatelessMedia {
                   'sm_key_json',
                   $stored_hash
                 ));
+                if ($updated === false) {
+                  $updated = $this->transactional_cas_encrypt($wpdb, false, $network_id, $stored, $encrypted);
+                }
                 if ((int) $updated > 0) {
                   wp_cache_delete('sm_key_json', 'options');
                   wp_cache_delete('alloptions', 'options');
@@ -1026,6 +1032,66 @@ namespace wpCloud\StatelessMedia {
         }
         wp_safe_redirect($redirect);
         exit;
+      }
+
+      /**
+       * Fallback atomic compare-and-swap for engines without SHA2() (e.g. WordPress SQLite).
+       * Compares the stored value in PHP inside a write transaction so plaintext never enters SQL.
+       *
+       * @param \wpdb  $wpdb
+       * @param bool   $is_network
+       * @param int    $network_id
+       * @param string $expected_plaintext
+       * @param string $encrypted
+       * @return int Number of updated rows (0 or 1).
+       */
+      private function transactional_cas_encrypt($wpdb, $is_network, $network_id, $expected_plaintext, $encrypted) {
+        $started = ($wpdb->query('BEGIN IMMEDIATE') !== false) || ($wpdb->query('START TRANSACTION') !== false);
+        if (!$started) {
+          return 0;
+        }
+        try {
+          if ($is_network) {
+            $current = $wpdb->get_var($wpdb->prepare(
+              "SELECT meta_value FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key = %s LIMIT 1",
+              $network_id,
+              'sm_key_json'
+            ));
+            if (!is_string($current) || !hash_equals($expected_plaintext, $current)) {
+              $wpdb->query('ROLLBACK');
+              return 0;
+            }
+            $rows = $wpdb->query($wpdb->prepare(
+              "UPDATE {$wpdb->sitemeta} SET meta_value = %s WHERE site_id = %d AND meta_key = %s",
+              $encrypted,
+              $network_id,
+              'sm_key_json'
+            ));
+          } else {
+            $current = $wpdb->get_var($wpdb->prepare(
+              "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+              'sm_key_json'
+            ));
+            if (!is_string($current) || !hash_equals($expected_plaintext, $current)) {
+              $wpdb->query('ROLLBACK');
+              return 0;
+            }
+            $rows = $wpdb->query($wpdb->prepare(
+              "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s",
+              $encrypted,
+              'sm_key_json'
+            ));
+          }
+          if ($rows === false) {
+            $wpdb->query('ROLLBACK');
+            return 0;
+          }
+          $wpdb->query('COMMIT');
+          return (int) $rows;
+        } catch (\Throwable $e) {
+          $wpdb->query('ROLLBACK');
+          return 0;
+        }
       }
     }
 
